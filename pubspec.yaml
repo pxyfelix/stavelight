@@ -1,7 +1,7 @@
 name: stavelight
 description: "A new Flutter project."
 publish_to: 'none'
-version: 0.1.0+1
+version: 0.1.6+7
 
 environment:
   sdk: ^3.11.5
@@ -10,6 +10,8 @@ dependencies:
   archive: ^4.5.2
   file_picker: ^13.3.0
   flutter:
+    sdk: flutter
+  flutter_localizations:
     sdk: flutter
   flutter_midi_command: ^1.0.3
   flutter_midi_command_ble: ^1.4.0

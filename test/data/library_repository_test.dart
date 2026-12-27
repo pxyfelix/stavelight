@@ -44,8 +44,8 @@ void main() {
     await repo.rename(a.id, 'Zulu', composer: 'Someone');
     await repo.setFavorite(b.id, true);
     final copy = await repo.duplicate(a.id);
-    expect(copy!.title, 'Zulu (copy)');
-    expect((await repo.loadScore(copy.id))!.title, 'Zulu (copy)');
+    expect(copy!.title, 'Zulu（副本）');
+    expect((await repo.loadScore(copy.id))!.title, 'Zulu（副本）');
     expect(repo.query(sort: LibrarySort.title).first.title, 'Beta'); // favorite first
     expect(repo.query(search: 'someone').length, 2);
     await repo.delete(a.id);
@@ -81,5 +81,80 @@ void main() {
     await repo.deleteAll();
     expect(repo.pieces, isEmpty);
     expect(dir.listSync(), isEmpty);
+  });
+
+  test('remembers last MIDI device details and loads old settings', () async {
+    final repo = SettingsRepository(dir);
+    await repo.save(
+      AppSettings()
+        ..lastMidiDevice = 'Piano'
+        ..lastMidiDeviceId = 'ble-1'
+        ..lastMidiDeviceType = 'ble',
+    );
+    final saved = await repo.load();
+    expect(saved.lastMidiDevice, 'Piano');
+    expect(saved.lastMidiDeviceId, 'ble-1');
+    expect(saved.lastMidiDeviceType, 'ble');
+
+    await File('${dir.path}/settings.json').writeAsString('{"lastMidiDevice":"Old Piano"}');
+    final old = await repo.load();
+    expect(old.lastMidiDevice, 'Old Piano');
+    expect(old.lastMidiDeviceId, isNull);
+    expect(old.lastMidiDeviceType, isNull);
+  });
+
+  test('remembers per-piece practice settings', () async {
+    final repo = SettingsRepository(dir);
+    await repo.save(
+      AppSettings()
+        ..practiceByPiece['pc1'] = {
+          'mode': 'wait',
+          'hands': 'right',
+          'display': 'sheet',
+        },
+    );
+    final saved = await repo.load();
+    expect(saved.practiceByPiece['pc1']?['mode'], 'wait');
+    expect(saved.practiceByPiece['pc1']?['hands'], 'right');
+    expect(saved.practiceByPiece['pc1']?['display'], 'sheet');
+
+    await File('${dir.path}/settings.json').writeAsString('{"lastMidiDevice":"Old Piano"}');
+    final old = await repo.load();
+    expect(old.practiceByPiece, isEmpty);
+  });
+
+  test('groups multiple versions of one song and keeps progress per version', () async {
+    final repo = LibraryRepository(dir);
+    await repo.load();
+    final easy = await repo.addPiece(originals: [('easy.mid', Uint8List(4))], format: ImportFormat.midi, score: score('小星星（简单版）'));
+    final original = await repo.addPiece(originals: [('orig.mid', Uint8List(4))], format: ImportFormat.midi, score: score('小星星（原版）'));
+    final other = await repo.addPiece(originals: [('other.mid', Uint8List(4))], format: ImportFormat.midi, score: score('Other Song'));
+
+    final gid = await repo.saveVersionGroup(
+      title: '小星星',
+      labels: {easy.id: '简单版', original.id: '原版'},
+    );
+    expect(repo.byId(easy.id)!.versionGroupId, gid);
+    expect(repo.byId(original.id)!.versionGroupTitle, '小星星');
+    expect(repo.byId(original.id)!.versionLabel, '原版');
+
+    final groups = repo.groupedQuery(sort: LibrarySort.title);
+    expect(groups, hasLength(2));
+    final group = groups.firstWhere((g) => g.title == '小星星');
+    expect(group.versions.map((p) => p.versionLabel).toSet(), {'简单版', '原版'});
+    expect(repo.versionsOf(easy), hasLength(2));
+    expect(repo.versionsOf(other).single.id, other.id);
+
+    final reopened = LibraryRepository(dir);
+    await reopened.load();
+    expect(reopened.byId(easy.id)!.versionLabel, '简单版');
+    expect(reopened.groupedQuery(search: '原版'), hasLength(1));
+    expect(reopened.groupedQuery(favoritesOnly: true), isEmpty);
+
+    final copy = await reopened.duplicate(easy.id);
+    expect(copy!.versionGroupId, isNull);
+    await reopened.leaveVersionGroup(easy.id);
+    expect(reopened.byId(easy.id)!.versionGroupId, isNull);
+    expect(reopened.byId(original.id)!.versionGroupId, isNull); // singleton group is cleaned up
   });
 }

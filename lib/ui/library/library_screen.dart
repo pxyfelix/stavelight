@@ -18,6 +18,8 @@ import '../review/review_screen.dart';
 import '../settings/settings_screen.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import 'version_group_sheet.dart';
+import 'version_picker.dart';
 
 class LibraryScreen extends StatefulWidget {
   const LibraryScreen({super.key});
@@ -30,6 +32,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
   LibrarySort _sort = LibrarySort.recent;
   bool _favoritesOnly = false;
   List<PracticeSession> _allSessions = [];
+  final Map<String, String> _selectedVersions = {};
 
   @override
   void initState() {
@@ -45,24 +48,24 @@ class _LibraryScreenState extends State<LibraryScreen> {
   @override
   Widget build(BuildContext context) {
     final app = context.watch<AppState>();
-    final pieces = app.library.query(search: _search, sort: _sort, favoritesOnly: _favoritesOnly);
+    final groups = app.library.groupedQuery(search: _search, sort: _sort, favoritesOnly: _favoritesOnly);
     final empty = app.pieces.isEmpty;
     return Scaffold(
       appBar: AppBar(
         title: const Row(children: [_Logo(), SizedBox(width: 10), Text('Stavelight')]),
         actions: [
           IconButton(
-            tooltip: 'Free play',
+            tooltip: '自由弹奏',
             icon: const Icon(Icons.piano),
             onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const InputTestScreen())),
           ),
           IconButton(
-            tooltip: 'Input & calibration',
+            tooltip: '输入与校准',
             icon: Icon(_inputIcon(app.activeInput)),
             onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const CalibrationScreen())),
           ),
           IconButton(
-            tooltip: 'Settings',
+            tooltip: '设置',
             icon: const Icon(Icons.settings_outlined),
             onPressed: () async {
               await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const SettingsScreen()));
@@ -76,7 +79,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
           : FloatingActionButton.extended(
               onPressed: () => _import(context),
               icon: const Icon(Icons.add),
-              label: const Text('Import sheet music'),
+              label: const Text('导入乐谱'),
             ),
       body: SafeArea(
         child: empty
@@ -86,10 +89,10 @@ class _LibraryScreenState extends State<LibraryScreen> {
                 child: CustomScrollView(slivers: [
                   SliverToBoxAdapter(child: _Header(sessions: _allSessions)),
                   SliverToBoxAdapter(child: _controls()),
-                  if (pieces.isEmpty)
+                  if (groups.isEmpty)
                     const SliverFillRemaining(
                       hasScrollBody: false,
-                      child: Center(child: Padding(padding: EdgeInsets.all(32), child: Text('Nothing matches your search.'))),
+                      child: Center(child: Padding(padding: EdgeInsets.all(32), child: Text('没有符合搜索条件的内容。'))),
                     )
                   else
                     SliverPadding(
@@ -98,13 +101,27 @@ class _LibraryScreenState extends State<LibraryScreen> {
                         gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
                           maxCrossAxisExtent: 420,
                           // Grow the card with the text size so large Dynamic Type doesn't clip it.
-                          mainAxisExtent: 132 + 72 * (MediaQuery.textScalerOf(context).scale(16) / 16 - 1).clamp(0.0, 1.5),
+                          mainAxisExtent: 168 + 84 * (MediaQuery.textScalerOf(context).scale(16) / 16 - 1).clamp(0.0, 1.5),
                           mainAxisSpacing: 12,
                           crossAxisSpacing: 12,
                         ),
                         delegate: SliverChildBuilderDelegate(
-                          (c, i) => _PieceCard(piece: pieces[i], onChanged: _loadSessions),
-                          childCount: pieces.length,
+                          (c, i) {
+                            final group = groups[i];
+                            final selectedId = _selectedVersions[group.key];
+                            final piece = selectedId == null
+                                ? group.primary
+                                : group.versions.firstWhere((p) => p.id == selectedId, orElse: () => group.primary);
+                            return _PieceCard(
+                              key: ValueKey(group.key),
+                              group: group,
+                              piece: piece,
+                              onSwitchVersion:
+                                  group.hasMultipleVersions ? () => _switchVersion(group, piece.id) : null,
+                              onChanged: _loadSessions,
+                            );
+                          },
+                          childCount: groups.length,
                         ),
                       ),
                     ),
@@ -112,6 +129,11 @@ class _LibraryScreenState extends State<LibraryScreen> {
               ),
       ),
     );
+  }
+
+  Future<void> _switchVersion(PieceGroup group, String currentId) async {
+    final picked = await showVersionPicker(context, versions: group.versions, currentId: currentId);
+    if (picked != null && mounted) setState(() => _selectedVersions[group.key] = picked);
   }
 
   IconData _inputIcon(InputKind k) => switch (k) {
@@ -125,7 +147,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
       child: Column(children: [
         SearchBar(
-          hintText: 'Search your library',
+          hintText: '搜索曲库',
           leading: const Icon(Icons.search),
           elevation: const WidgetStatePropertyAll(0),
           onChanged: (v) => setState(() => _search = v),
@@ -133,7 +155,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
         const SizedBox(height: 8),
         Row(children: [
           FilterChip(
-            label: const Text('Favorites'),
+            label: const Text('收藏'),
             avatar: Icon(_favoritesOnly ? Icons.star : Icons.star_border, size: 18),
             selected: _favoritesOnly,
             showCheckmark: false,
@@ -141,14 +163,14 @@ class _LibraryScreenState extends State<LibraryScreen> {
           ),
           const Spacer(),
           PopupMenuButton<LibrarySort>(
-            tooltip: 'Sort',
+            tooltip: '排序',
             initialValue: _sort,
             onSelected: (s) => setState(() => _sort = s),
             itemBuilder: (_) => const [
-              PopupMenuItem(value: LibrarySort.recent, child: Text('Recently practiced')),
-              PopupMenuItem(value: LibrarySort.title, child: Text('Title')),
-              PopupMenuItem(value: LibrarySort.imported, child: Text('Date imported')),
-              PopupMenuItem(value: LibrarySort.progress, child: Text('Progress')),
+              PopupMenuItem(value: LibrarySort.recent, child: Text('最近练习')),
+              PopupMenuItem(value: LibrarySort.title, child: Text('标题')),
+              PopupMenuItem(value: LibrarySort.imported, child: Text('导入日期')),
+              PopupMenuItem(value: LibrarySort.progress, child: Text('进度')),
             ],
             child: Padding(
               padding: const EdgeInsets.all(12),
@@ -156,10 +178,10 @@ class _LibraryScreenState extends State<LibraryScreen> {
                 const Icon(Icons.sort, size: 20),
                 const SizedBox(width: 6),
                 Text(switch (_sort) {
-                  LibrarySort.recent => 'Recent',
-                  LibrarySort.title => 'Title',
-                  LibrarySort.imported => 'Imported',
-                  LibrarySort.progress => 'Progress',
+                  LibrarySort.recent => '最近练习',
+                  LibrarySort.title => '标题',
+                  LibrarySort.imported => '导入日期',
+                  LibrarySort.progress => '进度',
                 }),
               ]),
             ),
@@ -170,9 +192,9 @@ class _LibraryScreenState extends State<LibraryScreen> {
   }
 
   Future<void> _import(BuildContext context) async {
-    final id = await startImport(context);
-    if (id != null && context.mounted) {
-      await openReview(context, id);
+    final ids = await startImport(context);
+    if (ids != null && ids.isNotEmpty && context.mounted) {
+      if (ids.length == 1) await openReview(context, ids.single);
       _loadSessions();
     }
   }
@@ -231,17 +253,17 @@ class _EmptyLibrary extends StatelessWidget {
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             Icon(Icons.library_music_outlined, size: 72, color: Theme.of(context).colorScheme.primary),
             const SizedBox(height: 16),
-            Text('Your library is empty', style: t.headlineSmall, textAlign: TextAlign.center),
+            Text('你的曲库还是空的', style: t.headlineSmall, textAlign: TextAlign.center),
             const SizedBox(height: 12),
             Text(
-              'Stavelight practices the music you bring. Import your own sheet music to start: '
-              'a PDF, a photo or scan of a page, a MusicXML file, or a MIDI file.\n\n'
-              'Everything stays on this device. No account needed.',
+              'Stavelight 可以帮你练习自己带来的乐谱。导入你自己的乐谱即可开始：'
+              'PDF、页面照片或扫描件、MusicXML 文件或 MIDI 文件。\n\n'
+              '所有内容都保存在本机，无需账号。',
               style: t.bodyLarge,
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 24),
-            FilledButton.icon(onPressed: onImport, icon: const Icon(Icons.file_open_outlined), label: const Text('Import sheet music')),
+            FilledButton.icon(onPressed: onImport, icon: const Icon(Icons.file_open_outlined), label: const Text('导入乐谱')),
             const SizedBox(height: 16),
             const _FormatRow(),
           ]),
@@ -263,9 +285,9 @@ class _FormatRow extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          item(Icons.music_note, 'MIDI, MusicXML', 'most accurate; practice right away'),
-          item(Icons.picture_as_pdf_outlined, 'PDF', 'notes are recognized on-device, then you review them'),
-          item(Icons.photo_camera_outlined, 'Photos & scans', 'crop and straighten first; expect some corrections'),
+          item(Icons.music_note, 'MIDI、MusicXML', '最精确；导入后即可开始练习'),
+          item(Icons.picture_as_pdf_outlined, 'PDF', '在设备上识别音符，然后由你核对'),
+          item(Icons.photo_camera_outlined, '照片与扫描件', '请先裁剪并校正倾斜；可能需要一些修正'),
         ]),
       ),
     );
@@ -285,7 +307,7 @@ class _Header extends StatelessWidget {
       final frac = (today / s.dailyGoalMinutes).clamp(0.0, 1.0);
       parts.add(Expanded(
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('Today: $today of ${s.dailyGoalMinutes} min', style: Theme.of(context).textTheme.bodyMedium),
+          Text('今日：$today / ${s.dailyGoalMinutes} 分钟', style: Theme.of(context).textTheme.bodyMedium),
           const SizedBox(height: 6),
           LinearProgressIndicator(value: frac, minHeight: 6, borderRadius: BorderRadius.circular(3)),
         ]),
@@ -297,7 +319,7 @@ class _Header extends StatelessWidget {
       parts.add(Row(children: [
         const Icon(Icons.local_fire_department_outlined, size: 20),
         const SizedBox(width: 4),
-        Text(streak == 0 ? 'Start a streak today' : '$streak-day streak'),
+        Text(streak == 0 ? '今天开始连续练习吧' : '连续 $streak 天'),
       ]));
     }
     if (parts.isEmpty) return const SizedBox(height: 4);
@@ -306,19 +328,38 @@ class _Header extends StatelessWidget {
 }
 
 class _PieceCard extends StatelessWidget {
+  final PieceGroup group;
   final Piece piece;
+  final VoidCallback? onSwitchVersion;
   final VoidCallback onChanged;
-  const _PieceCard({required this.piece, required this.onChanged});
+  const _PieceCard({
+    super.key,
+    required this.group,
+    required this.piece,
+    required this.onSwitchVersion,
+    required this.onChanged,
+  });
+
+  bool get _hasVersions => group.hasMultipleVersions;
+  bool get _belongsToGroup => piece.versionGroupId != null;
+  String get _displayTitle => _hasVersions ? group.title : piece.title;
+  String? get _versionLabel {
+    if (!_hasVersions) return null;
+    final label = piece.versionLabel?.trim();
+    return label == null || label.isEmpty ? piece.title : label;
+  }
 
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
     final c = Theme.of(context).colorScheme;
     final pct = (piece.progress * 100).round();
+    final versionLabel = _versionLabel;
     return Semantics(
       button: true,
-      label: '${piece.title}${piece.composer != null ? ' by ${piece.composer}' : ''}, $pct percent progress'
-          '${piece.needsReview ? ', needs review' : ''}',
+      label: '$_displayTitle${versionLabel == null ? '' : '，版本：$versionLabel'}'
+          '${piece.composer != null ? '，作者：${piece.composer}' : ''}，进度 $pct%'
+          '${piece.needsReview ? '，需要核对' : ''}',
       child: Card(
         clipBehavior: Clip.antiAlias,
         child: InkWell(
@@ -327,15 +368,55 @@ class _PieceCard extends StatelessWidget {
           child: Padding(
             padding: const EdgeInsets.all(12),
             child: Row(children: [
-              _Thumb(piece: piece),
+              _Thumb(key: ValueKey(piece.id), piece: piece),
               const SizedBox(width: 14),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
                   Row(children: [
                     if (piece.favorite) const Padding(padding: EdgeInsets.only(right: 4), child: Icon(Icons.star, size: 18, color: SlColors.brass)),
-                    Expanded(child: Text(piece.title, style: t.titleMedium, maxLines: 1, overflow: TextOverflow.ellipsis)),
+                    Expanded(child: Text(_displayTitle, style: t.titleMedium, maxLines: 1, overflow: TextOverflow.ellipsis)),
                   ]),
                   if (piece.composer != null) Text(piece.composer!, style: t.bodySmall, maxLines: 1, overflow: TextOverflow.ellipsis),
+                  if (versionLabel != null) ...[
+                    const SizedBox(height: 4),
+                    Row(children: [
+                      Expanded(
+                        child: Align(
+                          alignment: Alignment.centerLeft,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                            decoration: BoxDecoration(
+                              color: c.secondaryContainer,
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                            child: Text(
+                              versionLabel,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: t.labelSmall?.copyWith(
+                                color: c.onSecondaryContainer,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                      if (onSwitchVersion != null) ...[
+                        const SizedBox(width: 6),
+                        OutlinedButton.icon(
+                          onPressed: onSwitchVersion,
+                          icon: const Icon(Icons.swap_horiz, size: 16),
+                          label: const Text('切换版本'),
+                          style: OutlinedButton.styleFrom(
+                            visualDensity: VisualDensity.compact,
+                            padding: const EdgeInsets.symmetric(horizontal: 10),
+                            minimumSize: const Size(0, 32),
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          ),
+                        ),
+                      ],
+                    ]),
+                  ],
                   const SizedBox(height: 4),
                   Text('${_formatLabel(piece.format)} · ${formatDate(piece.importedAt)}', style: t.bodySmall?.copyWith(color: c.onSurfaceVariant), maxLines: 1, overflow: TextOverflow.ellipsis),
                   const Spacer(),
@@ -350,12 +431,12 @@ class _PieceCard extends StatelessWidget {
                       child: Row(children: [
                         const Icon(Icons.help_outline, size: 14, color: SlColors.warn),
                         const SizedBox(width: 4),
-                        Text('Needs review', style: t.labelSmall?.copyWith(color: SlColors.warn)),
+                        Text('需要核对', style: t.labelSmall?.copyWith(color: SlColors.warn)),
                       ]),
                     ),
                 ]),
               ),
-              IconButton(tooltip: 'More actions', icon: const Icon(Icons.more_vert), onPressed: () => _menu(context)),
+              IconButton(tooltip: '更多操作', icon: const Icon(Icons.more_vert), onPressed: () => _menu(context)),
             ]),
           ),
         ),
@@ -367,43 +448,69 @@ class _PieceCard extends StatelessWidget {
         ImportFormat.midi => 'MIDI',
         ImportFormat.musicxml || ImportFormat.mxl => 'MusicXML',
         ImportFormat.pdf => 'PDF',
-        ImportFormat.image => 'Image',
-        ImportFormat.unknown => 'File',
+        ImportFormat.image => '图片',
+        ImportFormat.rar || ImportFormat.sevenZip => '压缩包',
+        ImportFormat.unknown => '文件',
       };
 
   Future<void> _menu(BuildContext context) async {
     final app = context.read<AppState>();
     final repo = app.library;
+    final versionLabel = _versionLabel;
     final action = await showModalBottomSheet<String>(
       context: context,
       showDragHandle: true,
       builder: (c) => SafeArea(
         child: SingleChildScrollView(
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            ListTile(title: Text(piece.title, style: Theme.of(c).textTheme.titleMedium)),
-            ListTile(leading: const Icon(Icons.play_arrow), title: const Text('Practice'), onTap: () => Navigator.pop(c, 'practice')),
-            ListTile(leading: const Icon(Icons.edit_note), title: const Text('Review & edit score'), onTap: () => Navigator.pop(c, 'review')),
-            ListTile(leading: const Icon(Icons.insights_outlined), title: const Text('Progress history'), onTap: () => Navigator.pop(c, 'history')),
+            ListTile(
+              title: Text(_displayTitle, style: Theme.of(c).textTheme.titleMedium),
+              subtitle: versionLabel == null ? null : Text('当前版本：$versionLabel'),
+            ),
+            ListTile(leading: const Icon(Icons.play_arrow), title: const Text('开始练习'), onTap: () => Navigator.pop(c, 'practice')),
+            ListTile(leading: const Icon(Icons.edit_note), title: const Text('核对与编辑乐谱'), onTap: () => Navigator.pop(c, 'review')),
+            if (_hasVersions) ...[
+              ListTile(
+                  leading: const Icon(Icons.layers_outlined),
+                  title: const Text('管理版本'),
+                  onTap: () => Navigator.pop(c, 'versions')),
+              ListTile(
+                  leading: const Icon(Icons.link_off),
+                  title: const Text('移出同一首歌的版本'),
+                  onTap: () => Navigator.pop(c, 'leave')),
+            ] else if (_belongsToGroup)
+              ListTile(
+                  leading: const Icon(Icons.layers_outlined),
+                  title: const Text('管理版本'),
+                  onTap: () => Navigator.pop(c, 'versions'))
+            else
+              ListTile(
+                  leading: const Icon(Icons.library_add_outlined),
+                  title: const Text('合并为同一首歌的版本'),
+                  subtitle: const Text('把简单版、原版放在同一张卡片里'),
+                  onTap: () => Navigator.pop(c, 'versions')),
+            ListTile(leading: const Icon(Icons.insights_outlined), title: const Text('练习记录'), onTap: () => Navigator.pop(c, 'history')),
             ListTile(
                 leading: Icon(piece.favorite ? Icons.star : Icons.star_border),
-                title: Text(piece.favorite ? 'Remove from favorites' : 'Add to favorites'),
+                title: Text(piece.favorite ? '取消收藏' : '加入收藏'),
                 onTap: () => Navigator.pop(c, 'fav')),
-            ListTile(leading: const Icon(Icons.drive_file_rename_outline), title: const Text('Rename'), onTap: () => Navigator.pop(c, 'rename')),
-            ListTile(leading: const Icon(Icons.copy_outlined), title: const Text('Duplicate'), onTap: () => Navigator.pop(c, 'dup')),
+            if (!_hasVersions)
+              ListTile(leading: const Icon(Icons.drive_file_rename_outline), title: const Text('重命名'), onTap: () => Navigator.pop(c, 'rename')),
+            ListTile(leading: const Icon(Icons.copy_outlined), title: const Text('创建副本'), onTap: () => Navigator.pop(c, 'dup')),
             ListTile(
                 leading: const Icon(Icons.refresh),
-                title: const Text('Re-import / replace file'),
-                subtitle: const Text('Keeps practice history'),
+                title: const Text('重新导入 / 替换文件'),
+                subtitle: const Text('保留练习记录'),
                 onTap: () => Navigator.pop(c, 'replace')),
             if (piece.format == ImportFormat.pdf || piece.format == ImportFormat.image)
               ListTile(
                   leading: const Icon(Icons.document_scanner_outlined),
-                  title: const Text('Reprocess original'),
-                  subtitle: const Text('Run recognition again with new settings'),
+                  title: const Text('重新处理原始文件'),
+                  subtitle: const Text('使用新设置重新识别'),
                   onTap: () => Navigator.pop(c, 'reprocess')),
             ListTile(
                 leading: Icon(Icons.delete_outline, color: Theme.of(c).colorScheme.error),
-                title: Text('Delete', style: TextStyle(color: Theme.of(c).colorScheme.error)),
+                title: Text('删除', style: TextStyle(color: Theme.of(c).colorScheme.error)),
                 onTap: () => Navigator.pop(c, 'delete')),
           ]),
         ),
@@ -415,6 +522,10 @@ class _PieceCard extends StatelessWidget {
         await launchPractice(context, piece.id);
       case 'review':
         await openReview(context, piece.id);
+      case 'versions':
+        await showVersionGroupSheet(context, piece.id);
+      case 'leave':
+        await repo.leaveVersionGroup(piece.id);
       case 'history':
         await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => HistoryScreen(pieceId: piece.id)));
       case 'fav':
@@ -424,23 +535,26 @@ class _PieceCard extends StatelessWidget {
       case 'dup':
         await repo.duplicate(piece.id);
       case 'replace':
-        final id = await startImport(context, replacePieceId: piece.id);
-        if (id != null && context.mounted) await openReview(context, id);
+        final ids = await startImport(context, replacePieceId: piece.id);
+        if (ids != null && ids.isNotEmpty && context.mounted) await openReview(context, ids.single);
       case 'reprocess':
         final id = await reprocessPiece(context, piece.id);
         if (id != null && context.mounted) await openReview(context, id);
       case 'delete':
+        final deleteName = versionLabel == null ? _displayTitle : '$_displayTitle（$versionLabel）';
         final ok = await showDialog<bool>(
           context: context,
           builder: (c) => AlertDialog(
-            title: Text('Delete “${piece.title}”?'),
-            content: const Text('The imported file, the edited score and its practice history will be removed from this device. This cannot be undone.'),
+            title: Text('删除“$deleteName”？'),
+            content: Text(_hasVersions
+                ? '只会删除这个版本；同一首歌的其他版本及其练习记录会保留。此操作无法撤销。'
+                : '导入的文件、编辑过的乐谱及其练习记录都将从此设备移除。此操作无法撤销。'),
             actions: [
-              TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
+              TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('取消')),
               FilledButton(
                   style: FilledButton.styleFrom(backgroundColor: Theme.of(c).colorScheme.error),
                   onPressed: () => Navigator.pop(c, true),
-                  child: const Text('Delete')),
+                  child: const Text('删除')),
             ],
           ),
         );
@@ -456,15 +570,15 @@ class _PieceCard extends StatelessWidget {
     final ok = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
-        title: const Text('Rename'),
+        title: const Text('重命名'),
         content: Column(mainAxisSize: MainAxisSize.min, children: [
-          TextField(controller: title, decoration: const InputDecoration(labelText: 'Title'), autofocus: true),
+          TextField(controller: title, decoration: const InputDecoration(labelText: '标题'), autofocus: true),
           const SizedBox(height: 8),
-          TextField(controller: composer, decoration: const InputDecoration(labelText: 'Composer (optional)')),
+          TextField(controller: composer, decoration: const InputDecoration(labelText: '作曲者（可选）')),
         ]),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Save')),
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('取消')),
+          FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('保存')),
         ],
       ),
     );
@@ -477,7 +591,7 @@ class _PieceCard extends StatelessWidget {
 /// Thumbnail: first page image for scans, otherwise a mini piano-roll of the score.
 class _Thumb extends StatefulWidget {
   final Piece piece;
-  const _Thumb({required this.piece});
+  const _Thumb({super.key, required this.piece});
   @override
   State<_Thumb> createState() => _ThumbState();
 }
@@ -495,14 +609,15 @@ class _ThumbState extends State<_Thumb> {
   @override
   void didUpdateWidget(_Thumb old) {
     super.didUpdateWidget(old);
-    if (old.piece.updatedAt != widget.piece.updatedAt) _load();
+    if (old.piece.id != widget.piece.id || old.piece.updatedAt != widget.piece.updatedAt) _load();
   }
 
   Future<void> _load() async {
+    final id = widget.piece.id;
     final repo = context.read<AppState>().library;
-    final pages = await repo.pageImages(widget.piece.id);
-    final score = pages.isEmpty ? await repo.loadScore(widget.piece.id) : null;
-    if (mounted) {
+    final pages = await repo.pageImages(id);
+    final score = pages.isEmpty ? await repo.loadScore(id) : null;
+    if (mounted && widget.piece.id == id) {
       setState(() {
         _page = pages.isEmpty ? null : pages.first;
         _score = score;

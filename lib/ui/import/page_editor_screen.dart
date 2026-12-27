@@ -65,11 +65,11 @@ class _PageEditorScreenState extends State<PageEditorScreen> {
     final page = _pages.isEmpty ? null : _pages[_sel.clamp(0, _pages.length - 1)];
     return Scaffold(
       appBar: AppBar(
-        title: Text(_pages.length > 1 ? 'Pages (${_sel + 1} of ${_pages.length})' : 'Prepare page'),
+        title: Text(_pages.length > 1 ? '页面（第 ${_sel + 1} / 共 ${_pages.length} 页）' : '调整页面'),
         actions: [
           TextButton(
             onPressed: _busy || _pages.isEmpty ? null : () => Navigator.pop(context, [for (final p in _pages) p.current]),
-            child: const Text('Next'),
+            child: const Text('下一步'),
           ),
         ],
       ),
@@ -79,7 +79,7 @@ class _PageEditorScreenState extends State<PageEditorScreen> {
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
               child: Text(
-                'For best recognition: page upright, straight edges, staves clearly visible. Crop away the background.',
+                '为了获得最佳识别效果：页面朝上、边缘笔直、五线谱清晰可见。请裁掉背景。',
                 style: Theme.of(context).textTheme.bodySmall,
               ),
             ),
@@ -112,9 +112,9 @@ class _PageEditorScreenState extends State<PageEditorScreen> {
         padding: const EdgeInsets.all(12),
         child: Row(children: [
           Expanded(
-            child: Text(_tool == _Tool.crop ? 'Drag the corners to crop.' : 'Drag each corner onto a corner of the page.'),
+            child: Text(_tool == _Tool.crop ? '拖动四角以裁剪。' : '将每个控制点拖到页面对应的角上。'),
           ),
-          TextButton(onPressed: () => setState(() => _tool = _Tool.none), child: const Text('Cancel')),
+          TextButton(onPressed: () => setState(() => _tool = _Tool.none), child: const Text('取消')),
           FilledButton(
             onPressed: _busy
                 ? null
@@ -132,7 +132,7 @@ class _PageEditorScreenState extends State<PageEditorScreen> {
                       await _apply(PageOp(PageOpKind.perspective, [for (final o in c) ...[o.dx, o.dy]]));
                     }
                   },
-            child: const Text('Apply'),
+            child: const Text('应用'),
           ),
         ]),
       );
@@ -148,22 +148,22 @@ class _PageEditorScreenState extends State<PageEditorScreen> {
       scrollDirection: Axis.horizontal,
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
       child: Row(children: [
-        tool(Icons.rotate_left, 'Rotate left', () => _apply(const PageOp(PageOpKind.rotateLeft))),
-        tool(Icons.rotate_right, 'Rotate right', () => _apply(const PageOp(PageOpKind.rotateRight))),
-        tool(Icons.crop, 'Crop', () => setState(() {
+        tool(Icons.rotate_left, '向左旋转', () => _apply(const PageOp(PageOpKind.rotateLeft))),
+        tool(Icons.rotate_right, '向右旋转', () => _apply(const PageOp(PageOpKind.rotateRight))),
+        tool(Icons.crop, '裁剪', () => setState(() {
               _resetCorners();
               _tool = _Tool.crop;
             })),
-        tool(Icons.perm_media_outlined, 'Straighten', () => setState(() {
+        tool(Icons.perm_media_outlined, '透视校正', () => setState(() {
               _resetCorners();
               _tool = _Tool.perspective;
             })),
-        tool(Icons.contrast, 'Enhance', () => _apply(const PageOp(PageOpKind.enhance))),
-        tool(Icons.restore, 'Reset page', () async {
+        tool(Icons.contrast, '增强', () => _apply(const PageOp(PageOpKind.enhance))),
+        tool(Icons.restore, '重置页面', () async {
           page.current = page.original;
           await _renderPreview(page);
         }),
-        tool(Icons.delete_outline, 'Remove page', _pages.length <= 1
+        tool(Icons.delete_outline, '移除页面', _pages.length <= 1
             ? null
             : () => setState(() {
                   _pages.removeAt(_sel);
@@ -192,7 +192,7 @@ class _PageEditorScreenState extends State<PageEditorScreen> {
             key: ObjectKey(p),
             padding: const EdgeInsets.only(right: 8),
             child: Semantics(
-              label: 'Page ${i + 1}${i == _sel ? ', selected' : ''}. Long press and drag to reorder.',
+              label: '第 ${i + 1} 页${i == _sel ? '（已选中）' : ''}。长按并拖动可调整顺序。',
               child: GestureDetector(
                 onTap: () => setState(() {
                   _sel = i;
@@ -240,7 +240,7 @@ class _PageCanvas extends StatelessWidget {
       child: LayoutBuilder(builder: (context, c) {
         final size = Size(c.maxWidth, c.maxHeight);
         return Stack(clipBehavior: Clip.none, children: [
-          Positioned.fill(child: Image.memory(image, fit: BoxFit.fill, gaplessPlayback: true, semanticLabel: 'Page preview')),
+          Positioned.fill(child: Image.memory(image, fit: BoxFit.fill, gaplessPlayback: true, semanticLabel: '页面预览')),
           if (tool != _Tool.none) ...[
             Positioned.fill(child: CustomPaint(painter: _QuadPainter(corners, Theme.of(context).colorScheme.primary))),
             for (var i = 0; i < 4; i++)
@@ -248,7 +248,7 @@ class _PageCanvas extends StatelessWidget {
                 left: corners[i].dx * size.width - 24,
                 top: corners[i].dy * size.height - 24,
                 child: Semantics(
-                  label: 'Corner handle ${['top left', 'top right', 'bottom right', 'bottom left'][i]}',
+                  label: '${['左上', '右上', '右下', '左下'][i]}角控制点',
                   child: GestureDetector(
                     onPanUpdate: (d) {
                       final next = [...corners];

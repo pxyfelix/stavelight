@@ -20,8 +20,9 @@ class Pitch {
   }
 
   static String spokenName(int midi) {
-    final pc = asciiSharp[pitchClass(midi)].replaceAll('#', ' sharp');
-    return '$pc ${octaveOf(midi)}';
+    final pc = asciiSharp[pitchClass(midi)];
+    final name = pc.contains('#') ? '升${pc.replaceAll('#', '')}' : pc;
+    return '$name ${octaveOf(midi)}';
   }
 
   static bool isBlack(int midi) => const [1, 3, 6, 8, 10].contains(pitchClass(midi));
@@ -58,7 +59,7 @@ class KeySignature {
     const majors = ['C♭', 'G♭', 'D♭', 'A♭', 'E♭', 'B♭', 'F', 'C', 'G', 'D', 'A', 'E', 'B', 'F♯', 'C♯'];
     const minors = ['A♭', 'E♭', 'B♭', 'F', 'C', 'G', 'D', 'A', 'E', 'B', 'F♯', 'C♯', 'G♯', 'D♯', 'A♯'];
     final i = fifths.clamp(-7, 7) + 7;
-    return minor ? '${minors[i]} minor' : '${majors[i]} major';
+    return minor ? '${minors[i]} 小调' : '${majors[i]} 大调';
   }
 
   bool get prefersFlats => fifths < 0;

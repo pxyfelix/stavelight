@@ -1,132 +1,192 @@
-# Stavelight
+# Stavelight（中文分支）
 
-Stavelight is a piano practice app for Android and iOS that works with **your own sheet music**. You import a PDF, a photo or scan, a MusicXML file or a MIDI file. You review the notes it finds, then practice with falling notes or sheet music while the app listens through a MIDI keyboard or the microphone.
+Stavelight 是一款面向 Android / iOS 的开源钢琴练习应用。它不自带商业曲库，而是让你导入自己的乐谱：PDF、扫描件或照片、MusicXML（`.musicxml` / `.xml` / `.mxl`）以及 MIDI（`.mid` / `.midi`）。导入后可以先核对和修改音符，再通过 MIDI 键盘或麦克风练习，支持下落音符、五线谱和简谱视图。
 
-- No song catalog is bundled. Your imports are the library.
-- No account is needed. Files, scores, practice history and calibration are stored on the device.
-- Scan recognition runs on the device. Microphone audio is analyzed in memory and never saved or uploaded.
+- 不需要账号，乐谱、进度、练习记录和校准信息都保存在本机。
+- 扫描识别在设备本地运行；麦克风音频只在内存中分析，不录制、不上传。
+- 原版项目：[gauransh18/stavelight](https://github.com/gauransh18/stavelight)
+- 中文分支 fork：[pxyfelix/stavelight](https://github.com/pxyfelix/stavelight)
 
-The architecture, the library choices, and an honest table of what is done versus deferred are in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+> 本分支基于原版 `0.1.0` 继续开发，当前版本为 **0.1.6+7**。原版架构说明见 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)。
 
-## Build & run
+## 在原版基础上我们做了哪些更新
 
-Requirements: Flutter 3.41+ (Dart 3.11), Android SDK 36 with accepted licenses, and Xcode for iOS.
+原版已经具备 MIDI / MusicXML / PDF / 图片导入、识别后核对、MIDI 与麦克风输入、跟随模式、等待模式、分段循环、移调、进度统计等核心能力。本分支保留这些能力，并做了以下面向中文用户和使用体验的更新：
 
-The project lives in `~/Dev/pp-piano`. `~/Dev/pp's piano` is a symlink to it, kept for compatibility. Flutter resolves the real path, so the apostrophe no longer breaks its tooling.
+| 方向 | 本分支的更新 |
+| --- | --- |
+| 语言与本地化 | 全量简体中文化：界面、提示、错误信息、校准、导入、练习、帮助与 iOS 权限说明均改为中文；应用 locale 固定为 `zh_CN`。 |
+| 批量导入 | 支持一次选择多个文件导入；支持 ZIP 曲包，自动识别包内的 MIDI、MusicXML、PDF、图片并拆分为多首曲目。超过单个文件 16 MB 或包含超过 200 个曲谱文件的压缩包会给出明确提示。RAR / 7z 暂不支持直接解压，会提示先转换为 ZIP。 |
+| 外部文件关联 | Android 注册了 `ACTION_VIEW`、`ACTION_SEND`、`ACTION_SEND_MULTIPLE`。从微信、文件管理器或其他应用选择“用其他应用打开 / 分享”时，可以选择 Stavelight，并自动进入导入流程；冷启动和后台唤起都支持。支持 `.mid`、`.midi`、`.mxl`、`.musicxml`、`.xml`、`.zip`、`.pdf`、`.jpg`、`.jpeg`、`.png`，同时兼容聊天应用常发送的 `application/octet-stream`。 |
+| MIDI 连接 | 修复 BLE MIDI 设备完成传输配置后输入事件没有进入解析器的问题；启动时会尝试自动重连上一次使用的 MIDI 设备，并记住设备 ID、名称和类型，减少每次重新连接。 |
+| 练习设置记忆 | 每首曲目独立保存上一次的练习设置：跟随 / 等待模式、左右手、请另一只手代弹、速度、节拍器、预备拍、分段循环、移调、下落 / 五线谱 / 简谱、输入方式等。退出后再次打开会恢复上次设置。 |
+| 五线谱音名 | 五线谱音符内的 `C D E F G` 音名显示增加开关，可在练习设置中显示或隐藏，并持久化保存。 |
+| 简谱模式 | 新增 `12345` 简谱显示：支持首调唱名（`1 = C/G/...`）、升降号、八度点、音符时值下划线、附点和延长线，以及左右手双声部分区。 |
+| 同一首歌多版本 | 可把同一首歌的“原版 / 简单版 / 新手版”等不同文件合并到一张曲库卡片中，为每个版本设置名称。曲库卡片和练习设置页都提供“切换版本”按钮；每个版本的谱面、练习进度、练习设置和练习记录彼此独立。 |
+| 发布版本管理 | 中文版按 `0.1.x` 递增版本号，便于 Android 覆盖安装；当前源码 `pubspec.yaml` 版本为 `0.1.6+7`，对应 APK `versionCode=7`、`versionName=0.1.6`。 |
+
+### 没有改变的原版设计
+
+- 仍然不内置任何受版权保护的商业曲库，用户导入什么就练什么。
+- 仍然优先使用本地存储，不需要登录或云端账号。
+- 原版的 OMR 扫描识别、核对编辑、麦克风单音识别、MIDI 精确识别、练习统计、导出备份等能力保持不变。
+- 原版的已知限制仍然适用，具体见下方“已知限制”。
+
+## 版本更新记录
+
+### 0.1.6+7（当前版本）
+
+- Android 文件关联和自动导入：支持微信 / 文件管理器通过“用其他应用打开”或“分享”把 MIDI、MusicXML、MXL、XML、ZIP、PDF、图片交给 Stavelight。
+- 新增同一首歌多版本：曲库内合并版本、编辑版本名称、管理 / 拆分版本，并在曲库卡片与练习设置页“切换版本”。
+- 每个版本独立保存谱面、进度、设置与练习记录。
+- 修复文件关联入口的 Android 生命周期处理，冷启动和运行中收到文件都能进入导入。
+- 自动化测试：155 项全部通过；`flutter analyze` 无问题。
+
+### 0.1.5+6
+
+- 每首曲目独立记忆练习设置。
+- 五线谱音符内 `CDEFG` 音名增加显示 / 隐藏开关。
+- 新增简谱 `12345` 显示模式，支持首调唱名、八度点、时值标记和左右手分区。
+- 最低支持 Android 7.0（API 24）。
+
+### 0.1.3+4
+
+- MIDI 启动自动重连上次使用的设备。
+- 修复 BLE MIDI 输入事件没有到达解析器的问题。
+- 保留最近 MIDI 设备 ID / 名称 / 类型，便于下次恢复连接。
+
+### 0.1.2+3
+
+- 批量导入：一次选择多个曲谱文件。
+- 支持 ZIP 曲包拆分导入，自动过滤不支持的文件和 macOS 元数据。
+- 修正 APK 版本号，后续版本可以正常覆盖安装。
+- 说明：内部预览包 `0.1.1-zh-batch-import` 的 APK 元数据仍为 `0.1.0`，`0.1.2+3` 是第一个正式修正版本号的批量导入构建。
+
+### 0.1.1+2
+
+- 中文版版本号递增，便于覆盖安装和版本识别；功能与 `0.1.0` 中文版保持一致。
+
+### 0.1.0+1
+
+- 首个中文 Android 构建，对应原版 `0.1.0` 功能基线。
+- 原版英文 Android 构建 `0.1.0` 可用于对照。
+
+> `0.1.4` 没有单独发布 APK，相关改动已归入 `0.1.5+6`。
+
+## 当前功能概览
+
+### 1. 导入与曲库
+
+- 支持单文件、多文件、ZIP 曲包导入。
+- 支持 MIDI（格式 0 / 1 / 2，含 RMID）、MusicXML（含 `.mxl`）、PDF、JPG / PNG 等图片。
+- 文件类型按内容魔数识别，再结合扩展名判断；文件选择器不识别扩展名时也能导入。
+- ZIP 曲包会自动展开其中的曲谱文件；RAR / 7z 会提示转换为 ZIP。
+- 从其他应用打开文件时，Stavelight 会自动识别格式并进入导入流程：
+  - 单个文件导入完成后直接进入核对页面；
+  - MIDI 或单谱表 MusicXML 若无法自动确定左右手，会先进入“声部与左右手”页面；
+  - 多文件 / ZIP 导入完成后显示导入数量；
+  - 每次从外部接收最多 20 个文件，单个文件最大 64 MB。
+
+### 2. 核对与编辑
+
+- MIDI / MusicXML 导入后可以选择声部并分配左右手。
+- PDF / 图片会进入页面编辑和本地 OMR 识别，再进入核对编辑。
+- 可以修改音高、升降号、八度、时值、声部、左右手、小节线、拍号、调号和踏板。
+- 支持撤销 / 重做和自动保存；未核对项目会显示提示标记。
+
+### 3. 练习
+
+- 练习模式：跟随模式、等待模式。
+- 练习范围：双手 / 右手 / 左手，可让 Stavelight 播放另一只手。
+- 速度：25%–150%，支持节拍器、预备拍、分段循环和移调。
+- 显示：下落音符、五线谱、简谱。
+- 输入：MIDI 键盘（USB / BLE）、麦克风、只听不评。
+- 五线谱音名 `CDEFG` 可开关。
+- 每首曲目独立保存上次练习设置。
+- 同一首歌多个版本可一键切换，各版本独立记录进度。
+
+### 4. 进度与本地数据
+
+- 记录练习时长、正确率、节奏、薄弱小节和练习历史。
+- 支持收藏、搜索、排序、重命名、复制、替换曲谱、删除。
+- 支持导出 ZIP 备份；所有数据默认保存在本机。
+
+## 构建与测试
+
+环境要求：
+
+- Flutter 3.41+（Dart 3.11）
+- Android SDK 36，并接受 Android 协议
+- iOS 需要 macOS + Xcode；Android 构建不需要 macOS
 
 ```bash
 flutter pub get
-flutter run                 # connected Android device / emulator or iOS simulator
-flutter build apk --debug   # Android
-flutter build ios --no-codesign
 flutter test
 flutter analyze
+flutter build apk --release
 ```
 
-If Android builds fail on licenses, accept them once:
+当前 `pubspec.yaml` 版本为 `0.1.6+7`。如果需要指定构建版本：
 
 ```bash
-flutter doctor --android-licenses
+flutter build apk --release --build-name=0.1.6 --build-number=7
 ```
 
-### Releases
+构建产物位于 `build/app/outputs/flutter-apk/app-release.apk`。本机未配置正式发布 keystore 时会使用调试签名；正式发布请配置 `android/key.properties` 或 GitHub Actions secrets（见 `.github/workflows/release.yml`）。
 
-GitHub Actions run `flutter analyze` and `flutter test` on every push to `main` and on pull requests (`.github/workflows/ci.yml`).
+本次交付已验证：
 
-Pushing a tag such as `v1.0.0` runs `.github/workflows/release.yml`:
-1. analyze and test;
-2. build a signed APK and App Bundle (version from the tag, build number from the run number) and check the APK's signer;
-3. check that the iOS release build compiles (no signing: iOS distribution needs a paid Apple Developer account);
-4. publish a GitHub Release with the APK, AAB and `SHA256SUMS.txt`. Tags with a hyphen (`v1.1.0-beta.1`) become pre-releases.
+- `flutter analyze`：`No issues found!`
+- `flutter test`：155 项全部通过
+- `flutter build apk --release`：成功构建 `0.1.6+7`
+- APK manifest 已确认包含 `ACTION_VIEW` / `ACTION_SEND` / `ACTION_SEND_MULTIPLE` 及 MIDI / MusicXML / XML / ZIP / PDF / 图片类型和扩展名后缀规则
 
-Android signing uses an upload key. Locally, `android/key.properties` (git-ignored) points at it:
+## 使用说明
 
-```
-storeFile=/absolute/path/to/upload.jks
-storePassword=...
-keyAlias=upload
-keyPassword=...
-```
+1. **导入乐谱**：点击“导入乐谱”，选择文件、拍照或选照片；也可以从微信 / 文件管理器“用其他应用打开”直接交给 Stavelight。
+2. **核对谱面**：导入后检查音符、节拍、调号和踏板；不确定的音符会标记为待核对。
+3. **连接输入**：进入“输入与校准”连接 MIDI 键盘或校准麦克风。已使用过的 MIDI 设备会在下次启动时尝试自动重连。
+4. **设置练习**：选择模式、左右手、速度、循环段落、显示方式等；设置会按曲目记忆。
+5. **合并版本**：曲库卡片右上角“更多操作” → “合并为同一首歌的版本”，勾选其他曲目，填写歌曲名和版本名称（例如“原版”“简单版”），保存。
+6. **切换版本**：在曲库卡片点击“切换版本”，或在练习设置页顶部点击“切换版本”。每个版本会使用自己的谱面、进度和练习设置。
+7. **拆出版本**：在版本卡片菜单选择“移出同一首歌的版本”，或在“管理版本”中取消勾选其他版本后保存。
 
-In CI the same values come from the repository secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD`. `tool/set_release_secrets.sh` uploads them from `key.properties` with the GitHub CLI. Without a key, local release builds fall back to the debug key; the release workflow refuses to publish instead.
+## 平台说明
 
-To cut a release:
+### Android
 
-```bash
-git tag v1.0.0
-git push origin v1.0.0
-```
+- `minSdk 24`（Android 7.0 及以上）。
+- 权限：麦克风、蓝牙扫描 / 连接按需申请；拍照通过系统相机应用，不申请 CAMERA 权限。
+- MIDI 键盘可以通过 USB（需要 OTG 转接头）或蓝牙 MIDI 连接。
+- 文件关联覆盖 `content://` 和 `file://`，并兼容 `application/octet-stream` 加文件名后缀的情况。
 
-### Platform notes
-- **Android:** `minSdk 24`.
-  - Permissions: microphone, plus Bluetooth scan/connect for BLE MIDI. Each is requested only when you use that feature.
-  - There is no CAMERA permission, because photos go through the system camera app.
-  - USB MIDI keyboards need an OTG adapter.
-- **iOS:** deployment target 15.0. Usage strings for the microphone, camera, photo library and Bluetooth are in `Info.plist`.
-  - USB MIDI works through CoreMIDI (Camera Connection Kit or USB-C).
-  - Bluetooth MIDI pairing uses the in-app scan.
+### iOS
 
-## Using it
+- deployment target 15.0，权限说明已中文化。
+- 代码保持跨平台；但当前开发环境是 Windows，**本版本没有构建和验证 iOS IPA**。如果需要 iPad / iPhone 版本，需要在 macOS 上用 Xcode 构建，并在真机上重新验证文件关联、MIDI、麦克风和导入流程。
 
-1. **Import.** Tap *Import sheet music* and choose a file, photograph pages, or pick photos. Files are identified by their content, so `.mid` and `.mxl` work even when the picker doesn't recognise the extension.
-2. **Review.**
-   - *MIDI/MusicXML:* pick the parts or tracks to practise and assign hands.
-   - *PDF/photos:*
-     1. Order, rotate, crop, straighten and enhance the pages.
-     2. Confirm the clef, key, time signature and tempo. The app never guesses these silently.
-     3. Run recognition and read the per-page report.
-   - In the editor, tap any note or measure to fix it: pitch, accidental, octave, duration, voice, hand, barlines, time or key signature, and pedal marks. Undo and redo are available, and edits autosave.
-   - Uncertain items carry a **?** badge until you verify them.
-3. **Calibrate.** Open the toolbar's tune icon. With a MIDI keyboard, press middle C to detect a transposed keyboard. With the microphone, run a noise check, play C4 and then C5, and confirm or shift the octave. You can also adjust the tuning reference (A4).
-4. **Practice.**
-   - Modes: *Follow along* or *Wait for me*.
-   - Options: both hands or one hand (the other can play for you), tempo 25–150%, metronome and count-in, a section loop, transposition, and falling-notes or sheet view.
-   - While playing you get feedback such as *Correct*, *Early*, *Late*, *Octave too high*, *Try again*, *Not sure what was played* or *Input too noisy*.
-5. **Summary.** See time practised, measures played, pitch and timing estimates, the notes and measures that slipped most, and a one-tap suggested next step. Per-piece history is in the library card menu.
+## 已知限制
 
-## Test plan
+- **扫描识别是启发式初稿**：适合常见单声部钢琴谱；连音线、延音线、多声部、装饰音、中途换谱号 / 调号等需要人工核对。踏板标记只会作为低置信度候选。
+- **麦克风是单音识别**：只能判断一个主要音高；和弦中的其他音会标为“不评估”。踏板和精确松键无法从麦克风判断，节奏检测存在约 50–90 ms 分析延迟。
+- **MIDI 踏板和松键评估**需要键盘发送 CC64 和 note-off。
+- **MusicXML 反复记号**目前按直通播放处理，不会自动展开。
+- **RAR / 7z**不能直接解压导入；请先转换为普通 ZIP。
+- **未实现或未验证**：系统级练习提醒、备份 ZIP 恢复、AI 教师；真实微信文件入口和真机 MIDI 键盘仍需在目标手机上做一次端到端确认。
+- **iOS**：本次未构建 IPA，也未在 iPhone / iPad 上验证。
 
-Automated tests are in `test/`. Run them with `flutter test`.
+## 测试覆盖
 
-| Area | Tests |
-|---|---|
-| Acceptance | `test/acceptance_test.dart`: MIDI import → library → restart → octave fix with undo → Wait-mode practice → progress saved. Also checks that MusicXML dotted and tied notes are durations, not pedal. |
-| Import | `test/core/import/`: MIDI (format 0/1, running status, tempo map, PPQ rescale, CC64 kept separate from durations), MusicXML (dots, ties, chords, voices, pedal, pickup, `.mxl`), track selection, and OMR on synthetic pages (pitches, durations, chords, rhythm flags, key signatures, and failure reasons for blank, tiny and tilted pages). |
-| Practice | `test/core/practice/`: timeline/hands/transpose, matcher outcomes (MIDI + mic), the rule that low confidence is never scored as a mistake, mic chords marked "not assessed", early key release, pedal timing, Wait mode with skip, tempo scaling, loop accumulation, suggestions. |
-| Audio | `test/core/audio/`: YIN pitch on harmonic tones and tuning reference, noise rejection, note tracker with octave calibration, synth. |
-| Data | `test/data/`: persistence across restart, rename/duplicate/delete/search, progress (ignores low-quality sessions), backup zip, delete-all. |
-| UI | `test/ui/`: staff layout and hit-testing, review editor edits with undo, calibration and diagnostics screens. |
+自动化测试位于 `test/`：
 
-Manual checks need a real device:
-1. **Imports.** Import a MIDI file, a MusicXML file, a phone photo of a page, and a multi-page PDF. Restart the app and confirm all are listed.
-2. **Recognition.** Photo with poor light: expect a clear failure reason or many **?** marks, never silent practice data. Fix one note's octave and verify it.
-3. **MIDI keyboard.**
-   1. Connect it over USB.
-   2. Run the key test.
-   3. Practise in Wait mode: the cursor must stop until the chord is played, and Skip appears after the timeout.
-   4. Unplug mid-session: practice should pause with a banner.
-4. **Microphone.**
-   1. Calibrate.
-   2. Practise slowly: confirm wrong-octave detection is reported as an octave issue, and noisy moments as "unclear".
-   3. Deny mic permission: expect an explanation and a link to Settings.
-5. **Practice controls.** Tempo 50%, a loop of measures 2–3, right hand only, transpose +2: confirm the expected notes and the playback follow each.
-6. **Interruptions.** Rotate, background the app mid-session, and resume: your place is kept. Turn on TalkBack/VoiceOver and large text.
+- 导入：`archive_import_test.dart`、`midi_parser_test.dart`、`musicxml_parser_test.dart`、`omr_test.dart` 等。
+- 外部文件关联：`test/services/open_file_service_test.dart`、`test/ui/incoming_file_host_test.dart`。
+- 版本管理：`test/data/library_repository_test.dart`、`test/ui/version_grouping_test.dart`、`test/ui/practice_version_switch_test.dart`。
+- 设置记忆、简谱、音名开关：`test/ui/practice_prefs_test.dart`、`test/ui/jianpu_view_test.dart`、`test/ui/note_names_toggle_test.dart`。
+- 练习引擎、音频识别、校准、核对编辑器等原有测试均保留并通过。
 
-## Known limitations
+## 许可与致谢
 
-- **Scan recognition is a heuristic draft.** It handles common single-voice piano notation with clean staves. It does *not* handle ties, slurs, tuplets, grace notes, multiple voices per staff, mid-piece clef or key changes, or dewarping of curved photos. Pedal marks only become low-confidence candidates. Expect to correct real scans. Everything stays marked "recognized" until you verify it.
-- **The microphone is monophonic.** It detects one dominant pitch. Chord notes other than the one heard are "not assessed". Pedal and exact note-off can't be detected from audio. Timing is approximate (about 50–90 ms of analysis latency is not compensated).
-- **MIDI pedal and key-release assessment** need a keyboard that sends CC64 and note-off.
-- **Repeats** in MusicXML are played straight through, not unrolled.
-- **Not implemented yet:** OS practice reminders (the goal/streak display is in-app only), restoring from a backup zip (export only), and an AI tutor.
-- **Verified in this environment:**
-  - Android debug APK, smoke-tested on an emulator: MIDI import and practice, PDF import → recognition → review, sheet view, and persistence across restart.
-  - The iOS Release build compiles, signs and launches on an iPhone 15 (iOS 27). Features beyond launch were not exercised on the phone.
-- **Not verified:**
-  - iOS features on a device: import, practice, mic, MIDI.
-  - Real MIDI keyboards, the microphone with a real piano, and audio latency.
-  - Real-world scans: only synthetic pages were run through recognition.
+本项目沿用原版的 MIT License，详见 [LICENSE](LICENSE)。
 
-## License
-
-MIT. See [LICENSE](LICENSE).
+感谢 [gauransh18/stavelight](https://github.com/gauransh18/stavelight) 提供的开源基础，以及所有为本分支测试、反馈和提供乐谱素材的人。

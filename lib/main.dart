@@ -5,10 +5,12 @@ import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
 
 import 'app/app_state.dart';
+import 'services/open_file_service.dart';
 import 'ui/app.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await OpenFileService.instance.init();
   final docs = await getApplicationDocumentsDirectory();
   final state = await AppState.create(Directory('${docs.path}/stavelight'));
   runApp(ChangeNotifierProvider<AppState>.value(value: state, child: const StavelightApp()));

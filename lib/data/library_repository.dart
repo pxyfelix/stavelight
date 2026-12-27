@@ -13,6 +13,18 @@ import 'json_store.dart';
 
 enum LibrarySort { recent, title, imported, progress }
 
+/// One library card: a standalone piece or several versions of the same song.
+class PieceGroup {
+  final String key;
+  final String title;
+  final List<Piece> versions;
+
+  PieceGroup({required this.key, required this.title, required this.versions});
+
+  Piece get primary => versions.first;
+  bool get hasMultipleVersions => versions.length > 1;
+}
+
 /// Owns everything stored on the device: originals, derived scores, sessions, calibration.
 /// Layout under [root]:
 ///   library.json, calibration.json
@@ -73,6 +85,115 @@ class LibraryRepository {
     return list;
   }
 
+  static DateTime _activityAt(Piece p) => p.lastPracticedAt ?? p.updatedAt;
+
+  List<Piece> versionsOf(Piece piece) {
+    final groupId = piece.versionGroupId;
+    if (groupId == null) return [piece];
+    final members = _pieces.where((p) => p.versionGroupId == groupId).toList();
+    if (members.isEmpty) return [piece];
+    members.sort((a, b) => _activityAt(b).compareTo(_activityAt(a)));
+    return members;
+  }
+
+  /// Library cards with version groups collapsed, sorted and filtered as a unit.
+  List<PieceGroup> groupedQuery({
+    String search = '',
+    LibrarySort sort = LibrarySort.recent,
+    bool favoritesOnly = false,
+  }) {
+    final q = search.trim().toLowerCase();
+    final buckets = <String, List<Piece>>{};
+    for (final p in _pieces) {
+      final key = p.versionGroupId == null ? 'p:${p.id}' : 'v:${p.versionGroupId}';
+      buckets.putIfAbsent(key, () => []).add(p);
+    }
+    final groups = <PieceGroup>[];
+    for (final entry in buckets.entries) {
+      final members = entry.value;
+      final title = members
+              .map((p) => p.versionGroupTitle)
+              .firstWhere((t) => t != null && t.trim().isNotEmpty, orElse: () => null) ??
+          members.first.title;
+      if (q.isNotEmpty) {
+        final matches = members.any((p) =>
+            p.title.toLowerCase().contains(q) ||
+            (p.composer ?? '').toLowerCase().contains(q) ||
+            (p.versionLabel ?? '').toLowerCase().contains(q)) ||
+            title.toLowerCase().contains(q);
+        if (!matches) continue;
+      }
+      if (favoritesOnly && !members.any((p) => p.favorite)) continue;
+      final versions = [...members]..sort((a, b) => _activityAt(b).compareTo(_activityAt(a)));
+      groups.add(PieceGroup(key: entry.key, title: title, versions: versions));
+    }
+    DateTime recent(PieceGroup g) =>
+        g.versions.map(_activityAt).reduce((a, b) => a.isAfter(b) ? a : b);
+    DateTime imported(PieceGroup g) =>
+        g.versions.map((p) => p.importedAt).reduce((a, b) => a.isBefore(b) ? a : b);
+    double bestProgress(PieceGroup g) =>
+        g.versions.map((p) => p.progress).reduce((a, b) => a > b ? a : b);
+    groups.sort((a, b) => switch (sort) {
+          LibrarySort.recent => recent(b).compareTo(recent(a)),
+          LibrarySort.title => a.title.toLowerCase().compareTo(b.title.toLowerCase()),
+          LibrarySort.imported => imported(b).compareTo(imported(a)),
+          LibrarySort.progress => bestProgress(b).compareTo(bestProgress(a)),
+        });
+    groups.sort((a, b) => (b.versions.any((p) => p.favorite) ? 1 : 0) - (a.versions.any((p) => p.favorite) ? 1 : 0));
+    return groups;
+  }
+
+  void _pruneSingletonGroups() {
+    final counts = <String, int>{};
+    for (final p in _pieces) {
+      final g = p.versionGroupId;
+      if (g != null) counts[g] = (counts[g] ?? 0) + 1;
+    }
+    for (final p in _pieces) {
+      final g = p.versionGroupId;
+      if (g != null && (counts[g] ?? 0) <= 1) {
+        p.versionGroupId = null;
+        p.versionGroupTitle = null;
+        p.versionLabel = null;
+      }
+    }
+  }
+
+  /// Create or update a version group. [labels] maps selected piece ids to version labels.
+  Future<String> saveVersionGroup({
+    String? groupId,
+    required String title,
+    required Map<String, String> labels,
+  }) async {
+    final gid = groupId == null || groupId.isEmpty ? newId('vg') : groupId;
+    final cleanTitle = title.trim();
+    for (final p in _pieces) {
+      if (labels.containsKey(p.id)) {
+        final label = labels[p.id]!.trim();
+        p.versionGroupId = gid;
+        p.versionGroupTitle = cleanTitle.isEmpty ? p.title : cleanTitle;
+        p.versionLabel = label.isEmpty ? (p.versionLabel ?? p.title) : label;
+      } else if (p.versionGroupId == gid) {
+        p.versionGroupId = null;
+        p.versionGroupTitle = null;
+        p.versionLabel = null;
+      }
+    }
+    _pruneSingletonGroups();
+    await _saveIndex();
+    return gid;
+  }
+
+  Future<void> leaveVersionGroup(String pieceId) async {
+    final p = byId(pieceId);
+    if (p == null) return;
+    p.versionGroupId = null;
+    p.versionGroupTitle = null;
+    p.versionLabel = null;
+    _pruneSingletonGroups();
+    await _saveIndex();
+  }
+
   static String _ext(String name, ImportFormat f) {
     final dot = name.lastIndexOf('.');
     if (dot > 0 && name.length - dot <= 9) return name.substring(dot + 1).toLowerCase();
@@ -82,6 +203,8 @@ class LibraryRepository {
       ImportFormat.mxl => 'mxl',
       ImportFormat.pdf => 'pdf',
       ImportFormat.image => 'jpg',
+      ImportFormat.rar => 'rar',
+      ImportFormat.sevenZip => '7z',
       ImportFormat.unknown => 'bin',
     };
   }
@@ -230,7 +353,7 @@ class LibraryRepository {
     final copy = Piece.fromJson({
       ...p.toJson(),
       'id': newPid,
-      'title': '${p.title} (copy)',
+      'title': '${p.title}（副本）',
       'importedAt': now.toIso8601String(),
       'updatedAt': now.toIso8601String(),
       'favorite': false,
@@ -238,6 +361,9 @@ class LibraryRepository {
       'sessions': 0,
       'practiceSeconds': 0,
       'resumeMeasure': 0,
+      'versionGroupId': null,
+      'versionGroupTitle': null,
+      'versionLabel': null,
     })..lastPracticedAt = null;
     final s = await loadScore(newPid);
     if (s != null) {
@@ -262,11 +388,13 @@ class LibraryRepository {
   }
 
   Future<void> delete(String id) async {
+    final removed = byId(id);
     _pieces.removeWhere((p) => p.id == id);
     final dir = pieceDir(id);
     if (await dir.exists()) await dir.delete(recursive: true);
     final sessions = _sessionsFile(id);
     if (await sessions.exists()) await sessions.delete();
+    if (removed?.versionGroupId != null) _pruneSingletonGroups();
     await _saveIndex();
   }
 

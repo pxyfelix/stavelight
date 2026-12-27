@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:provider/provider.dart';
 
 import '../app/app_state.dart';
 import '../data/settings_repository.dart';
+import 'import/incoming_file_host.dart';
 import 'library/library_screen.dart';
 import 'onboarding/onboarding_screen.dart';
 import 'theme.dart';
@@ -18,6 +20,9 @@ class StavelightApp extends StatelessWidget {
     return MaterialApp(
       title: 'Stavelight',
       debugShowCheckedModeBanner: false,
+      locale: const Locale('zh', 'CN'),
+      supportedLocales: const [Locale('zh', 'CN')],
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
       theme: buildTheme(Brightness.light, highContrast: settings.$2),
       darkTheme: buildTheme(Brightness.dark, highContrast: settings.$2),
       themeMode: switch (settings.$1) {
@@ -30,7 +35,9 @@ class StavelightApp extends StatelessWidget {
         value: Theme.of(context).brightness == Brightness.light ? SystemUiOverlayStyle.dark : SystemUiOverlayStyle.light,
         child: child!,
       ),
-      home: settings.$3 ? const LibraryScreen() : const OnboardingScreen(),
+      home: IncomingFileHost(
+        child: settings.$3 ? const LibraryScreen() : const OnboardingScreen(),
+      ),
     );
   }
 }

@@ -92,7 +92,7 @@ void main() {
       ..off(480, 50, ch: 2)
       ..end();
     final s = parseMidi(smf(0, 480, [t]), title: 'x');
-    expect(s.tracks.map((t) => t.name), ['Piano (ch 1)', 'Piano (ch 2)', 'Piano (ch 3)']);
+    expect(s.tracks.map((t) => t.name), ['Piano（通道 1）', 'Piano（通道 2）', 'Piano（通道 3）']);
     expect(s.tracks.every((t) => t.hand == Hand.unassigned), isTrue);
     final c4 = s.notes.firstWhere((n) => n.midi == 72);
     final c3 = s.notes.firstWhere((n) => n.midi == 48);
@@ -188,7 +188,7 @@ void main() {
       ..end();
     final s = parseMidi(smf(0, 480, [t]), title: 'x');
     expect(s.notes.single.midi, 60);
-    expect(s.issues.any((i) => i.message.contains('drum')), isTrue);
+    expect(s.issues.any((i) => i.message.contains('鼓音符')), isTrue);
   });
 
   test('drums only throws a friendly error', () {
@@ -231,7 +231,7 @@ void main() {
     final c = s.notes.where((n) => n.midi == 60).toList();
     expect(c.map((n) => (n.startTick, n.holdTicks)), [(0, 200), (100, 200)]);
     expect(s.notes.firstWhere((n) => n.midi == 64).holdTicks, 480);
-    expect(s.issues.any((i) => i.message.contains('no note-off')), isTrue);
+    expect(s.issues.any((i) => i.message.contains('缺少松开事件')), isTrue);
   });
 
   test('key signature, sysex skip and RIFF RMID wrapper', () {

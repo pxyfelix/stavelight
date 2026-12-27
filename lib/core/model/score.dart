@@ -305,7 +305,7 @@ class TrackInfo {
       };
   factory TrackInfo.fromJson(Map<String, dynamic> j) => TrackInfo(
         index: j['index'] as int,
-        name: j['name'] as String? ?? 'Track',
+        name: j['name'] as String? ?? '声部',
         noteCount: j['count'] as int? ?? 0,
         lowest: j['lo'] as int? ?? 0,
         highest: j['hi'] as int? ?? 127,
@@ -472,7 +472,7 @@ class Score {
     List<Map<String, dynamic>> list(String k) =>
         ((j[k] as List?) ?? const []).map((e) => (e as Map).cast<String, dynamic>()).toList();
     return Score(
-      title: j['title'] as String? ?? 'Untitled',
+      title: j['title'] as String? ?? '未命名',
       composer: j['composer'] as String?,
       origin: ScoreOrigin.values.firstWhere((o) => o.name == j['origin'], orElse: () => ScoreOrigin.manual),
       review: ReviewState.values.firstWhere((o) => o.name == j['review'], orElse: () => ReviewState.parsed),

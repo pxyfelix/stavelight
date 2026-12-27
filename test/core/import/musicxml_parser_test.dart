@@ -200,8 +200,8 @@ void main() {
       '<measure number="2">${note('F', 4, 4)}</measure>',
     ));
     expect(s.notes.map((n) => (n.midi, n.startTick)), [(60, 0), (65, 1920)]);
-    expect(s.issues.any((i) => i.message.contains('Grace')), isTrue);
-    expect(s.issues.any((i) => i.message.contains('Repeats')), isTrue);
+    expect(s.issues.any((i) => i.message.contains('倚音')), isTrue);
+    expect(s.issues.any((i) => i.message.contains('反复记号')), isTrue);
   });
 
   test('two parts become two tracks', () {

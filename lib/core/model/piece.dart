@@ -26,6 +26,15 @@ class Piece {
   /// Last practice position (measure index) so the user can resume.
   int resumeMeasure;
 
+  /// Optional group id when several files are versions of the same song.
+  String? versionGroupId;
+
+  /// Common song title shown on the grouped library card.
+  String? versionGroupTitle;
+
+  /// Label for this version within the group, e.g. 原版 / 简单版.
+  String? versionLabel;
+
   Piece({
     required this.id,
     required this.title,
@@ -42,6 +51,9 @@ class Piece {
     this.practiceSeconds = 0,
     this.needsReview = false,
     this.resumeMeasure = 0,
+    this.versionGroupId,
+    this.versionGroupTitle,
+    this.versionLabel,
   });
 
   Map<String, dynamic> toJson() => {
@@ -60,11 +72,14 @@ class Piece {
         'practiceSeconds': practiceSeconds,
         'needsReview': needsReview,
         'resumeMeasure': resumeMeasure,
+        if (versionGroupId != null) 'versionGroupId': versionGroupId,
+        if (versionGroupTitle != null) 'versionGroupTitle': versionGroupTitle,
+        if (versionLabel != null) 'versionLabel': versionLabel,
       };
 
   factory Piece.fromJson(Map<String, dynamic> j) => Piece(
         id: j['id'] as String,
-        title: j['title'] as String? ?? 'Untitled',
+        title: j['title'] as String? ?? '未命名',
         composer: j['composer'] as String?,
         importedAt: DateTime.parse(j['importedAt'] as String),
         updatedAt: DateTime.parse(j['updatedAt'] as String),
@@ -78,5 +93,8 @@ class Piece {
         practiceSeconds: j['practiceSeconds'] as int? ?? 0,
         needsReview: j['needsReview'] as bool? ?? false,
         resumeMeasure: j['resumeMeasure'] as int? ?? 0,
+        versionGroupId: j['versionGroupId'] as String?,
+        versionGroupTitle: j['versionGroupTitle'] as String?,
+        versionLabel: j['versionLabel'] as String?,
       );
 }

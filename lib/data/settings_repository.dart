@@ -25,6 +25,9 @@ class AppSettings {
   int dailyGoalMinutes = 0; // 0 = no goal
   String preferredInput = 'none'; // 'midi' | 'mic' | 'none'
   String? lastMidiDevice;
+  String? lastMidiDeviceId;
+  String? lastMidiDeviceType;
+  Map<String, Map<String, dynamic>> practiceByPiece = {};
 
   Map<String, dynamic> toJson() => {
         'theme': theme.name,
@@ -46,6 +49,9 @@ class AppSettings {
         'dailyGoalMinutes': dailyGoalMinutes,
         'preferredInput': preferredInput,
         'lastMidiDevice': lastMidiDevice,
+        'lastMidiDeviceId': lastMidiDeviceId,
+        'lastMidiDeviceType': lastMidiDeviceType,
+        'practiceByPiece': practiceByPiece,
       };
 
   static AppSettings fromJson(Map<String, dynamic> j) {
@@ -71,8 +77,24 @@ class AppSettings {
       ..streaksOptIn = v('streaksOptIn', false)
       ..dailyGoalMinutes = v('dailyGoalMinutes', 0)
       ..preferredInput = v('preferredInput', 'none')
-      ..lastMidiDevice = j['lastMidiDevice'] as String?;
+      ..lastMidiDevice = j['lastMidiDevice'] as String?
+      ..lastMidiDeviceId = j['lastMidiDeviceId'] as String?
+      ..lastMidiDeviceType = j['lastMidiDeviceType'] as String?
+      ..practiceByPiece = _practiceMap(j['practiceByPiece']);
   }
+}
+
+Map<String, Map<String, dynamic>> _practiceMap(Object? value) {
+  if (value is! Map) return {};
+  final out = <String, Map<String, dynamic>>{};
+  for (final entry in value.entries) {
+    if (entry.key is String && entry.value is Map) {
+      out[entry.key as String] = {
+        for (final item in (entry.value as Map).entries) item.key.toString(): item.value,
+      };
+    }
+  }
+  return out;
 }
 
 class SettingsRepository {

@@ -12,7 +12,7 @@ void main() {
       ..missed = 10;
     final r = suggestNext(s, PracticeConfig(), 8);
     expect(r.config, isNull);
-    expect(r.text, contains('can’t be judged'));
+    expect(r.text, contains('无法公正地判断'));
   });
 
   test('weak measure → slower loop in wait mode', () {

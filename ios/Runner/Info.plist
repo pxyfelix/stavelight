@@ -3,13 +3,13 @@
 <plist version="1.0">
 <dict>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Stavelight listens while you play to recognize notes. Audio is analyzed on this device and never recorded or uploaded.</string>
+	<string>Stavelight 会在你弹奏时聆听并识别音符。音频只在本机分析，绝不会录制或上传。</string>
 	<key>NSCameraUsageDescription</key>
-	<string>Take photos of your sheet music pages to import them. Photos stay on this device.</string>
+	<string>拍摄乐谱页面照片以导入。照片只保存在本机。</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>Choose photos or scans of your sheet music to import them. Nothing is uploaded.</string>
+	<string>选择乐谱照片或扫描件以导入。任何内容都不会上传。</string>
 	<key>NSBluetoothAlwaysUsageDescription</key>
-	<string>Connect to a Bluetooth MIDI keyboard so Stavelight can hear exactly which keys you play.</string>
+	<string>连接蓝牙 MIDI 键盘，让 Stavelight 精确识别你按下的琴键。</string>
 	<key>UISupportsDocumentBrowser</key>
 	<false/>
 	<key>LSSupportsOpeningDocumentsInPlace</key>

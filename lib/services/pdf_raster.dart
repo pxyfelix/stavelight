@@ -13,7 +13,7 @@ class PdfRaster {
     try {
       doc = await PdfDocument.openData(pdf);
     } catch (e) {
-      throw ImportException('This PDF could not be opened. It may be damaged or password-protected.', '$e');
+      throw ImportException('无法打开这个 PDF。文件可能已损坏或受密码保护。', '$e');
     }
     try {
       final out = <img.Image>[];
@@ -31,7 +31,7 @@ class PdfRaster {
         ).clone());
         rendered.dispose();
       }
-      if (out.isEmpty) throw ImportException('No pages could be rendered from this PDF.');
+      if (out.isEmpty) throw ImportException('这个 PDF 无法渲染出任何页面。');
       return out;
     } finally {
       await doc.dispose();

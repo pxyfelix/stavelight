@@ -13,17 +13,17 @@ import 'preprocess.dart';
 /// It is a heuristic: every symbol carries a confidence estimate, nothing is verified, and
 /// pages it cannot read get a specific failure reason. See docs/ARCHITECTURE.md "OMR — honest limits".
 OmrResult runOmr(List<img.Image> pages, OmrSettings settings, {required String title}) {
-  if (pages.isEmpty) throw ImportException('No pages to recognize.', 'runOmr called with an empty page list');
+  if (pages.isEmpty) throw ImportException('没有可识别的页面。', 'runOmr called with an empty page list');
   final reports = <OmrPageReport>[];
   final drafts = <_MeasureDraft>[];
   final issues = <ScoreIssue>[
     ScoreIssue(
-      'Clef, key and time signature were set by you before recognition — confirm they match the page.',
+      '谱号、调号和拍号是你在识别前设置的——请确认它们与页面一致。',
       severity: 'info',
     ),
     ScoreIssue(
-      'This is a recognized draft. Ties, slurs, tuplets, grace notes, multiple voices and dynamics are not read — '
-      'check every flagged measure.',
+      '这是自动识别的草稿。延音线、圆滑线、连音、倚音、多声部和力度记号都不会读取——'
+      '请检查每个被标记的小节。',
       severity: 'info',
     ),
   ];
@@ -33,21 +33,21 @@ OmrResult runOmr(List<img.Image> pages, OmrSettings settings, {required String t
       reports.add(r.report);
       drafts.addAll(r.measures);
       issues.addAll(r.issues);
-      if (!r.report.ok) issues.add(ScoreIssue('Page ${i + 1}: ${r.report.failureReason}', severity: 'error'));
+      if (!r.report.ok) issues.add(ScoreIssue('第 ${i + 1} 页：${r.report.failureReason}', severity: 'error'));
     } catch (e) {
-      const reason = 'Recognition failed on this page.';
+      const reason = '此页识别失败。';
       reports.add(
         OmrPageReport(
           pageIndex: i,
           ok: false,
           failureReason: reason,
           hints: const [
-            'Try cropping to the music, straightening the page and increasing contrast, then run recognition again.',
-            'You can also enter this page by hand in the editor.',
+            '请尝试裁剪到乐谱区域、校正页面倾斜并提高对比度，然后重新识别。',
+            '也可以直接在编辑器中手动录入这一页。',
           ],
         ),
       );
-      issues.add(ScoreIssue('Page ${i + 1}: $reason', severity: 'error'));
+      issues.add(ScoreIssue('第 ${i + 1} 页：$reason', severity: 'error'));
     }
   }
 
@@ -62,9 +62,8 @@ OmrResult runOmr(List<img.Image> pages, OmrSettings settings, {required String t
   score.issues.add(
     ScoreIssue(
       score.pedals.isEmpty
-          ? 'No pedal markings were recognized — they are hard to read from scans; add them in review if the piece '
-                'uses pedal.'
-          : 'Possible pedal marks were found with low confidence — check each one in review.',
+          ? '未识别到踏板标记——扫描件中的踏板标记很难辨认；如果曲目使用踏板，请在核对时补充。'
+          : '发现了一些置信度较低的疑似踏板标记——请在核对时逐一检查。',
       severity: 'info',
     ),
   );
@@ -74,7 +73,7 @@ OmrResult runOmr(List<img.Image> pages, OmrSettings settings, {required String t
     score.tracks.add(
       TrackInfo(
         index: 0,
-        name: 'Recognized piano',
+        name: '识别出的钢琴',
         noteCount: score.notes.length,
         lowest: midis.reduce(math.min),
         highest: midis.reduce(math.max),
@@ -195,8 +194,8 @@ class _PageRecognizer {
       failureReason: reason,
       hints: [
         ...extra,
-        ...hints.where((x) => !x.contains('straightened')),
-        'You can enter this page by hand in the editor instead.',
+        ...hints.where((x) => !x.contains('已自动校正')),
+        '也可以改为在编辑器中手动录入这一页。',
       ],
       stavesFound: staves,
       staffSpacingPx: s,
@@ -210,12 +209,12 @@ class _PageRecognizer {
     w = b.width;
     h = b.height;
     if (w < 16 || h < 16) {
-      return fail('Resolution too low — rescan at higher resolution or move the camera closer', const []);
+      return fail('分辨率过低——请以更高分辨率重新扫描，或将相机移近一些', const []);
     }
     final ink = b.inkCount / (w * h);
     if (ink > 0.45) {
-      return fail('Page is mostly dark — check lighting and contrast.', const [
-        'Use Enhance, or retake the photo in even light without shadows.',
+      return fail('页面大部分过暗——请检查光线和对比度。', const [
+        '请使用“增强”功能，或在光线均匀、无阴影处重新拍照。',
       ]);
     }
 
@@ -223,7 +222,7 @@ class _PageRecognizer {
     if (skewDeg.abs() >= 0.15) {
       b = _rotate(b, skewDeg);
       if (skewDeg.abs() >= 0.4) {
-        hints.add('Page was tilted about ${skewDeg.abs().toStringAsFixed(1)}° and was straightened automatically.');
+        hints.add('页面倾斜约 ${skewDeg.abs().toStringAsFixed(1)}°，已自动校正。');
       }
     }
 
@@ -244,19 +243,19 @@ class _PageRecognizer {
     if (staves.isEmpty) {
       final lowRes = sRl > 0 && sRl < 7;
       if (pattern >= 1.0 && lowRes) {
-        return fail('Resolution too low — rescan at higher resolution or move the camera closer', [
-          'Staff spacing looks like about $sRl px; 12 px or more works best.',
+        return fail('分辨率过低——请以更高分辨率重新扫描，或将相机移近一些', [
+          '五线谱间距约为 $sRl px；12 px 或以上效果最佳。',
         ]);
       }
       if (pattern >= 1.0) {
-        return fail('Page looks tilted — use rotate/perspective correction', const [
-          'Line patterns were found but they are not horizontal or straight (tilt, curl or perspective).',
-          'Flatten the page and use rotate/perspective correction, then run recognition again.',
+        return fail('页面看起来倾斜了——请使用旋转/透视校正', const [
+          '检测到了线条，但它们并不水平或笔直（倾斜、卷曲或透视变形）。',
+          '请将页面压平并使用旋转/透视校正，然后重新识别。',
         ]);
       }
-      return fail('No staff lines detected. Make sure the page is upright, in focus, and fills the frame.', const [
-        'Rotate the page so the music reads left to right.',
-        'Crop away margins and other pages.',
+      return fail('未检测到五线谱线。请确保页面朝上、对焦清晰并占满画面。', const [
+        '请旋转页面，使乐谱从左向右阅读。',
+        '请裁掉页边空白和其他页面。',
       ]);
     }
 
@@ -269,8 +268,8 @@ class _PageRecognizer {
     }
     if (sMed < 7) {
       return fail(
-        'Resolution too low — rescan at higher resolution or move the camera closer',
-        ['Staff spacing is about ${(sMed * scale).toStringAsFixed(1)} px; 12 px or more works best.'],
+        '分辨率过低——请以更高分辨率重新扫描，或将相机移近一些',
+        ['五线谱间距约为 ${(sMed * scale).toStringAsFixed(1)} px；12 px 或以上效果最佳。'],
         staves: staves.length,
         s: sMed * scale,
       );
@@ -279,13 +278,13 @@ class _PageRecognizer {
     var pageConf = 1.0;
     if (strongUnused >= 5) {
       hints.add(
-        'Some staff lines could not be grouped — the page may be tilted or warped; consider perspective correction.',
+        '部分五线谱线无法分组——页面可能倾斜或变形，建议进行透视校正。',
       );
       pageConf *= 0.85;
     }
     final tList = [for (final st in staves) st.t]..sort();
     if (tList[tList.length ~/ 2] > 0.3 * sMed) {
-      hints.add('Lines look thick or blurry — retake in focus or rescan at higher resolution.');
+      hints.add('线条看起来过粗或模糊——请重新对焦拍摄或以更高分辨率扫描。');
       pageConf *= 0.85;
     }
     if (skewDeg.abs() >= 0.4) pageConf *= 0.95;
@@ -312,8 +311,8 @@ class _PageRecognizer {
         systems.add([last]);
         issues.add(
           ScoreIssue(
-            'Page ${index + 1}: found an odd number of staves (${staves.length}); the last staff was read on its own '
-            'with the upper clef — check its clef and hand.',
+            '第 ${index + 1} 页：检测到奇数个五线谱（${staves.length}）；最后一组五线谱按上方谱号单独读取——'
+            '请检查其谱号和左右手。',
           ),
         );
       }
@@ -379,7 +378,7 @@ class _PageRecognizer {
           for (final hd in l) _noteConf(hd),
     ];
     final mean = noteConfs.isEmpty ? 0.0 : noteConfs.reduce((a, b) => a + b) / noteConfs.length;
-    if (noteConfs.isEmpty) hints.add('Staves were found but no noteheads were recognized — check contrast and crop.');
+    if (noteConfs.isEmpty) hints.add('检测到了五线谱，但未识别出符头——请检查对比度并裁剪。');
     return _PageResult(
       OmrPageReport(
         pageIndex: index,
@@ -1152,7 +1151,7 @@ class _PageRecognizer {
     hd.snapErr = (pos - k).abs();
     final base = st.clef == ClefKind.treble ? Pitch.diatonicIndex(2, 4) : Pitch.diatonicIndex(4, 2);
     hd.diatonic = base + k;
-    if (k < -6 || k > 14) hd.flags.add('Many ledger lines — check octave');
+    if (k < -6 || k > 14) hd.flags.add('加线较多——请检查八度');
   }
 
   void _duration(_Head hd, double pageConf) {
@@ -1161,27 +1160,27 @@ class _PageRecognizer {
       if (hd.stemDir != 0) {
         d = 2 * kPpq;
         hd.durConf = 0.9;
-        if (hd.beams > 0) hd.flags.add('Hollow head with beam — check duration');
+        if (hd.beams > 0) hd.flags.add('符头为空心却带符梁——请检查时值');
       } else {
         d = 4 * kPpq;
         hd.durConf = (hd.x1 - hd.x0 + 1) >= 1.4 * hd.staff!.s ? 0.8 : 0.55;
       }
     } else if (hd.stemDir == 0) {
       hd.durConf = 0.35;
-      hd.flags.add('Duration guessed (no stem found)');
+      hd.flags.add('时值为推测结果（未找到符干）');
     } else if (hd.beams > 0) {
       d = kPpq >> hd.beams;
       hd.durConf = hd.beamed ? 0.6 : 0.7;
-      hd.flags.add(hd.beamed ? 'Beamed — duration estimated from beam count' : 'Flag detected — check duration');
+      hd.flags.add(hd.beamed ? '带符梁——时值根据符梁数量估算' : '检测到符尾——请检查时值');
     } else {
       hd.durConf = 0.9;
     }
     if (hd.dot) d = d * 3 ~/ 2;
     hd.durTicks = d;
-    if (hd.shape < 0.6) hd.flags.add('Low notehead confidence');
-    if (hd.cluster) hd.flags.add('Clustered noteheads split — check chord');
-    if (hd.snapErr > 0.3) hd.flags.add('Pitch position unclear (between line and space)');
-    if (hd.accDetected) hd.flags.add('Accidental detected — check type');
+    if (hd.shape < 0.6) hd.flags.add('符头置信度低');
+    if (hd.cluster) hd.flags.add('已拆分聚集的符头——请检查和弦');
+    if (hd.snapErr > 0.3) hd.flags.add('音高位置不明确（位于线与间之间）');
+    if (hd.accDetected) hd.flags.add('检测到临时变音记号——请检查类型');
     hd.shape *= pageConf;
   }
 
@@ -1303,7 +1302,7 @@ class _PageRecognizer {
         ny(c.map((p) => p.$2).reduce(math.max)),
         sys,
       );
-      if (bars.isEmpty) md.flags.add('No barlines found on this system — measure boundaries guessed');
+      if (bars.isEmpty) md.flags.add('此行未找到小节线——小节边界为推测结果');
       for (final st in sys) {
         md.heads[st] = mh.where((hd) => hd.staff == st).toList()..sort((p, q) => p.cx.compareTo(q.cx));
         md.rests[st] = mr.where((rs) => rs.staff == st).toList();
@@ -1387,7 +1386,7 @@ double _noteConf(_Head hd) {
   var c = 0.95 * math.pow(hd.shape, 0.4) * math.pow(snap, 0.3) * math.pow(hd.durConf, 0.3);
   if (hd.accDetected) c *= 0.75;
   if (hd.cluster) c *= 0.7;
-  if (hd.flags.contains('Many ledger lines — check octave')) c *= 0.85;
+  if (hd.flags.contains('加线较多——请检查八度')) c *= 0.85;
   return c.clamp(0.05, 0.95).toDouble();
 }
 
@@ -1416,7 +1415,7 @@ void _assemble(Score score, List<_MeasureDraft> drafts, OmrSettings settings) {
         );
         if (other) {
           flags.add(
-            'Nothing recognized on the ${st.staffNo == 1 ? 'upper' : 'lower'} staff — check for missed notes or rests',
+            '${st.staffNo == 1 ? '上方' : '下方'}五线谱未识别出内容——请检查是否漏掉了音符或休止符',
           );
           minConf = math.min(minConf, 0.6);
         }
@@ -1454,7 +1453,7 @@ void _assemble(Score score, List<_MeasureDraft> drafts, OmrSettings settings) {
         final best = g.reduce((p, q) => _noteConf(p) >= _noteConf(q) ? p : q);
         if (g.any((o) => o.durTicks != best.durTicks)) {
           for (final o in g) {
-            o.flags.add('Chord notes disagree on duration — check voices');
+            o.flags.add('和弦中各音符的时值不一致——请检查声部');
           }
         }
         durs.add(best.durTicks);
@@ -1462,8 +1461,8 @@ void _assemble(Score score, List<_MeasureDraft> drafts, OmrSettings settings) {
       final sum = durs.fold<int>(0, (a, b) => a + b);
       final factor = sum > len ? len / sum : 1.0;
       if (sum != len) {
-        final where = md.staves.length == 2 ? (st.staffNo == 1 ? ', upper staff' : ', lower staff') : '';
-        flags.add("Rhythm doesn't add up (${_beats(sum, settings.time)} of ${_beats(len, settings.time)} beats$where)");
+        final where = md.staves.length == 2 ? (st.staffNo == 1 ? '，上方五线谱' : '，下方五线谱') : '';
+        flags.add('节奏时值不吻合（${_beats(sum, settings.time)} / ${_beats(len, settings.time)} 拍$where）');
         minConf = math.min(minConf, 0.4);
       }
       // Accidentals last until the barline (per staff, per staff position).
@@ -1496,7 +1495,7 @@ void _assemble(Score score, List<_MeasureDraft> drafts, OmrSettings settings) {
             carried[hd.diatonic] = alter;
           } else if (carried.containsKey(hd.diatonic)) {
             alter = carried[hd.diatonic]!;
-            hd.flags.add('Accidental carried from earlier in the measure');
+            hd.flags.add('沿用了本小节前面的临时变音记号');
           } else {
             alter = settings.key.alterFor(step);
           }
@@ -1525,7 +1524,7 @@ void _assemble(Score score, List<_MeasureDraft> drafts, OmrSettings settings) {
       }
     }
     if (!any) {
-      flags.add('Nothing recognized in this measure — add notes or rests in review');
+      flags.add('本小节未识别出内容——请在核对时添加音符或休止符');
       minConf = 0.2;
     }
     for (final (frac, type, conf) in md.pedals) {
@@ -1540,8 +1539,8 @@ void _assemble(Score score, List<_MeasureDraft> drafts, OmrSettings settings) {
         ),
       );
     }
-    final rhythmBad = flags.any((f) => f.startsWith("Rhythm doesn't"));
-    if (rhythmBad) score.issues.add(ScoreIssue("Rhythm doesn't add up in measure ${mi + 1}", measureIndex: mi));
+    final rhythmBad = flags.any((f) => f.startsWith('节奏时值不吻合'));
+    if (rhythmBad) score.issues.add(ScoreIssue('第 ${mi + 1} 小节节奏时值不吻合', measureIndex: mi));
     score.measures.add(
       Measure(
         index: mi,

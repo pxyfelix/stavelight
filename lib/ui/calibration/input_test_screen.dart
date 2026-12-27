@@ -168,7 +168,7 @@ class _InputTestScreenState extends State<InputTestScreen> with WidgetsBindingOb
       if (mounted) {
         ScaffoldMessenger.maybeOf(
           context,
-        )?.showSnackBar(const SnackBar(content: Text('Open your phone’s Settings app and allow the microphone for Stavelight.')));
+        )?.showSnackBar(const SnackBar(content: Text('请打开手机的系统设置，为 Stavelight 开启麦克风权限。')));
       }
     }
   }
@@ -178,7 +178,7 @@ class _InputTestScreenState extends State<InputTestScreen> with WidgetsBindingOb
     final app = context.watch<AppState>();
     final listenables = <Listenable>[app.midi, ?_mic];
     return Scaffold(
-      appBar: AppBar(title: Text(widget.diagnostics ? 'Input diagnostics' : 'Free play')),
+      appBar: AppBar(title: Text(widget.diagnostics ? '输入诊断' : '自由弹奏')),
       body: SafeArea(
         child: ListenableBuilder(listenable: Listenable.merge(listenables), builder: (context, _) => _body(context, app)),
       ),
@@ -210,8 +210,8 @@ class _InputTestScreenState extends State<InputTestScreen> with WidgetsBindingOb
                 children: [
                   InfoBanner(
                     widget.diagnostics
-                        ? 'Nothing is scored here. These are the raw values Stavelight receives from your input.'
-                        : 'Nothing is scored here. Play anything — notes are shown, never judged.',
+                        ? '这里不计分。这些是 Stavelight 从你的输入中收到的原始数值。'
+                        : '这里不计分。随便弹——只显示音符，不会评判。',
                     icon: Icons.spa_outlined,
                   ),
                   const SizedBox(height: 12),
@@ -219,12 +219,12 @@ class _InputTestScreenState extends State<InputTestScreen> with WidgetsBindingOb
                   const SizedBox(height: 12),
                   ..._inputState(context, app, kind),
                   _currentNote(context, app, kind),
-                  SectionTitle('Recent notes'),
+                  SectionTitle('最近音符'),
                   _historyStrip(context),
-                  SectionTitle('Options'),
+                  SectionTitle('选项'),
                   _options(context, kind),
                   if (widget.diagnostics && kind != InputKind.none) ...[
-                    SectionTitle('Raw values'),
+                    SectionTitle('原始数值'),
                     kind == InputKind.midi ? _midiDiagnostics(context, app) : _micDiagnostics(context, mic),
                   ],
                 ],
@@ -248,9 +248,9 @@ class _InputTestScreenState extends State<InputTestScreen> with WidgetsBindingOb
 
   Widget _inputRow(BuildContext context, AppState app, InputKind kind) {
     final (icon, label) = switch (kind) {
-      InputKind.midi => (Icons.piano, 'Listening to MIDI · ${app.midi.connected?.name ?? 'keyboard'}'),
-      InputKind.mic => (Icons.mic_none, 'Listening to the microphone'),
-      InputKind.none => (Icons.help_outline, 'No input selected'),
+      InputKind.midi => (Icons.piano, '正在监听 MIDI · ${app.midi.connected?.name ?? '键盘'}'),
+      InputKind.mic => (Icons.mic_none, '正在监听麦克风'),
+      InputKind.none => (Icons.help_outline, '未选择输入'),
     };
     return Row(
       children: [
@@ -259,7 +259,7 @@ class _InputTestScreenState extends State<InputTestScreen> with WidgetsBindingOb
         Expanded(child: Text(label, style: Theme.of(context).textTheme.titleSmall)),
         TextButton(
           onPressed: () => _openCalibration(kind == InputKind.mic ? InputKind.mic : InputKind.midi),
-          child: const Text('Input setup'),
+          child: const Text('输入设置'),
         ),
       ],
     );
@@ -276,9 +276,9 @@ class _InputTestScreenState extends State<InputTestScreen> with WidgetsBindingOb
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text('Choose how Stavelight should hear you', style: t.titleMedium),
+                Text('选择 Stavelight 如何听你弹奏', style: t.titleMedium),
                 const SizedBox(height: 6),
-                const Text('A MIDI keyboard is the most accurate. The microphone works with any acoustic piano.'),
+                const Text('MIDI 键盘最精确。麦克风适用于任何原声钢琴。'),
                 const SizedBox(height: 12),
                 Wrap(
                   spacing: 12,
@@ -287,16 +287,16 @@ class _InputTestScreenState extends State<InputTestScreen> with WidgetsBindingOb
                     FilledButton.icon(
                       onPressed: () => _openCalibration(InputKind.midi),
                       icon: const Icon(Icons.piano),
-                      label: const Text('Connect a MIDI keyboard'),
+                      label: const Text('连接 MIDI 键盘'),
                     ),
                     OutlinedButton.icon(
                       onPressed: () => _openCalibration(InputKind.mic),
                       icon: const Icon(Icons.mic_none),
-                      label: const Text('Calibrate microphone'),
+                      label: const Text('校准麦克风'),
                     ),
                     TextButton(
                       onPressed: () => app.updateSettings((s) => s.preferredInput = 'mic'),
-                      child: const Text('Use microphone without calibrating'),
+                      child: const Text('使用麦克风（不校准）'),
                     ),
                   ],
                 ),
@@ -316,15 +316,15 @@ class _InputTestScreenState extends State<InputTestScreen> with WidgetsBindingOb
     if (cal == null || !cal.confirmed) {
       out.addAll([
         InfoBanner(
-          'The microphone isn’t calibrated yet, so notes may appear in the wrong octave.',
+          '麦克风尚未校准，音符可能显示在错误的八度。',
           icon: Icons.tune,
           color: SlColors.warn,
-          action: TextButton(onPressed: () => _openCalibration(InputKind.mic), child: const Text('Calibrate')),
+          action: TextButton(onPressed: () => _openCalibration(InputKind.mic), child: const Text('校准')),
         ),
         gap,
       ]);
     }
-    final useMidi = TextButton(onPressed: () => _openCalibration(InputKind.midi), child: const Text('Use MIDI instead'));
+    final useMidi = TextButton(onPressed: () => _openCalibration(InputKind.midi), child: const Text('改用 MIDI'));
     if (!_micStarted || mic == null || _micPaused || mic.status == MicStatus.off) {
       out.addAll([
         Card(
@@ -333,11 +333,11 @@ class _InputTestScreenState extends State<InputTestScreen> with WidgetsBindingOb
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(_micPaused ? 'Microphone paused' : 'Start listening', style: t.titleMedium),
+                Text(_micPaused ? '麦克风已暂停' : '开始聆听', style: t.titleMedium),
                 const SizedBox(height: 6),
                 const Text(
-                  'Audio is analyzed live on this phone and never recorded or uploaded. '
-                  'The microphone hears one main note at a time.',
+                  '音频只会在本机实时分析，绝不会录制或上传。'
+                  '麦克风一次只能听出一个主要音符。',
                 ),
                 const SizedBox(height: 12),
                 Wrap(
@@ -348,7 +348,7 @@ class _InputTestScreenState extends State<InputTestScreen> with WidgetsBindingOb
                     FilledButton.icon(
                       onPressed: _startMic,
                       icon: const Icon(Icons.mic),
-                      label: Text(_micPaused ? 'Resume listening' : 'Start listening'),
+                      label: Text(_micPaused ? '继续聆听' : '开始聆听'),
                     ),
                     HelpButton('mic'),
                   ],
@@ -365,7 +365,7 @@ class _InputTestScreenState extends State<InputTestScreen> with WidgetsBindingOb
           children: [
             const SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 3)),
             const SizedBox(width: 12),
-            Expanded(child: Text('Waiting for microphone permission…', style: t.bodyLarge)),
+            Expanded(child: Text('正在等待麦克风权限…', style: t.bodyLarge)),
           ],
         ),
         gap,
@@ -373,7 +373,7 @@ class _InputTestScreenState extends State<InputTestScreen> with WidgetsBindingOb
     } else if (mic.status == MicStatus.denied) {
       out.addAll([
         const InfoBanner(
-          'Microphone access is turned off. Allow it in Settings, then come back and tap Try again — or use a MIDI keyboard.',
+          '麦克风访问权限已关闭。请在系统设置中允许访问，然后返回并点击“重试”——或使用 MIDI 键盘。',
           icon: Icons.mic_off,
           color: SlColors.warn,
         ),
@@ -382,8 +382,8 @@ class _InputTestScreenState extends State<InputTestScreen> with WidgetsBindingOb
           spacing: 12,
           runSpacing: 8,
           children: [
-            FilledButton.icon(onPressed: _openSettings, icon: const Icon(Icons.settings), label: const Text('Open settings')),
-            OutlinedButton(onPressed: _startMic, child: const Text('Try again')),
+            FilledButton.icon(onPressed: _openSettings, icon: const Icon(Icons.settings), label: const Text('打开系统设置')),
+            OutlinedButton(onPressed: _startMic, child: const Text('重试')),
             useMidi,
           ],
         ),
@@ -392,7 +392,7 @@ class _InputTestScreenState extends State<InputTestScreen> with WidgetsBindingOb
     } else if (mic.status == MicStatus.error) {
       out.addAll([
         InfoBanner(
-          'The microphone couldn’t start${mic.error == null ? '' : ' (${mic.error})'}.',
+          '麦克风无法启动${mic.error == null ? '' : '（${mic.error}）'}。',
           icon: Icons.error_outline,
           color: SlColors.bad,
         ),
@@ -401,7 +401,7 @@ class _InputTestScreenState extends State<InputTestScreen> with WidgetsBindingOb
           spacing: 12,
           runSpacing: 8,
           children: [
-            OutlinedButton(onPressed: _startMic, child: const Text('Try again')),
+            OutlinedButton(onPressed: _startMic, child: const Text('重试')),
             useMidi,
           ],
         ),
@@ -420,8 +420,8 @@ class _InputTestScreenState extends State<InputTestScreen> with WidgetsBindingOb
     return Semantics(
       liveRegion: true,
       label: last == null
-          ? 'No note yet'
-          : '${uncertain ? 'Possibly ' : ''}${Pitch.spokenName(last.midi)}${uncertain ? ', uncertain' : ''}',
+          ? '尚未收到音符'
+          : '${uncertain ? '可能是 ' : ''}${Pitch.spokenName(last.midi)}${uncertain ? '，不确定' : ''}',
       excludeSemantics: true,
       child: Card(
         child: Padding(
@@ -439,12 +439,12 @@ class _InputTestScreenState extends State<InputTestScreen> with WidgetsBindingOb
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(last == null ? 'Play a note' : CalibrationMath.octaveHint(last.midi), style: t.bodyLarge),
+                  Text(last == null ? '请弹一个音符' : CalibrationMath.octaveHint(last.midi), style: t.bodyLarge),
                   if (last != null) ...[const SizedBox(height: 6), ConfidenceBadge(last.confidence)],
-                  if (uncertain) ...[const SizedBox(height: 6), Text('Not sure — shown in grey, never as a mistake.', style: t.bodySmall)],
+                  if (uncertain) ...[const SizedBox(height: 6), Text('不确定——以灰色显示，绝不会算作错误。', style: t.bodySmall)],
                   if (held.length > 1) ...[
                     const SizedBox(height: 6),
-                    Text('Holding ${held.map(Pitch.name).join(' ')}', style: t.bodyMedium),
+                    Text('正在按住 ${held.map(Pitch.name).join(' ')}', style: t.bodyMedium),
                   ],
                 ],
               ),
@@ -460,7 +460,7 @@ class _InputTestScreenState extends State<InputTestScreen> with WidgetsBindingOb
     if (_history.isEmpty) {
       return Padding(
         padding: const EdgeInsets.symmetric(horizontal: 4),
-        child: Text('Notes you play will appear here.', style: t.bodyMedium),
+        child: Text('你弹奏的音符会显示在这里。', style: t.bodyMedium),
       );
     }
     final height = MediaQuery.textScalerOf(context).scale(44) + 28;
@@ -478,12 +478,12 @@ class _InputTestScreenState extends State<InputTestScreen> with WidgetsBindingOb
           final badge = c == null ? 'MIDI' : (h.uncertain ? '?' : '${(c * 100).round()}%');
           return Semantics(
             label:
-                '${h.uncertain ? 'Possibly ' : ''}${Pitch.spokenName(h.midi)} at $secs seconds'
+                '${h.uncertain ? '可能是 ' : ''}${Pitch.spokenName(h.midi)}，在 $secs 秒'
                 '${c == null
                     ? ''
                     : h.uncertain
-                    ? ', uncertain'
-                    : ', confidence ${(c * 100).round()} percent'}',
+                    ? '，不确定'
+                    : '，置信度 ${(c * 100).round()}%'}',
             excludeSemantics: true,
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
@@ -500,7 +500,7 @@ class _InputTestScreenState extends State<InputTestScreen> with WidgetsBindingOb
                     '${Pitch.name(h.midi)}${h.uncertain ? '?' : ''}',
                     style: t.titleMedium?.copyWith(color: fg, fontWeight: FontWeight.w600),
                   ),
-                  Text('${secs}s · $badge', style: t.labelSmall?.copyWith(color: fg)),
+                  Text('$secs 秒 · $badge', style: t.labelSmall?.copyWith(color: fg)),
                 ],
               ),
             ),
@@ -515,10 +515,10 @@ class _InputTestScreenState extends State<InputTestScreen> with WidgetsBindingOb
     return Card(
       child: Column(
         children: [
-          SwitchListTile(title: const Text('Note names on keys'), value: _labels, onChanged: (v) => setState(() => _labels = v)),
+          SwitchListTile(title: const Text('琴键上的音名'), value: _labels, onChanged: (v) => setState(() => _labels = v)),
           SwitchListTile(
-            title: const Text('Hear my notes'),
-            subtitle: Text(isMidi ? 'Play MIDI notes through the phone speaker' : 'MIDI only — off for the microphone to avoid feedback'),
+            title: const Text('播放我弹的音'),
+            subtitle: Text(isMidi ? '通过手机扬声器播放 MIDI 音符' : '仅 MIDI——使用麦克风时关闭，以免产生反馈'),
             value: isMidi && _hear,
             onChanged: isMidi
                 ? (v) {
@@ -537,20 +537,20 @@ class _InputTestScreenState extends State<InputTestScreen> with WidgetsBindingOb
     final off = m.profile?.totalOffset ?? 0;
     return _KvCard(
       rows: [
-        ('Device', m.connected?.name ?? 'None'),
-        ('Raw note number', m.lastRawNote == null ? '—' : '${m.lastRawNote} (${Pitch.name(m.lastRawNote!)})'),
-        ('Corrected note', m.lastNote == null ? '—' : '${m.lastNote} (${Pitch.name(m.lastNote!)})'),
-        ('Calibration offset', CalibrationMath.semitoneLabel(off)),
-        ('Velocity', m.lastNote == null ? '—' : '${m.lastVelocity}'),
-        ('Sustain (CC64)', m.sustainDown ? 'Down' : 'Up'),
-        ('Keys held', m.held.isEmpty ? 'None' : (m.held.toList()..sort()).map(Pitch.name).join(' ')),
+        ('设备', m.connected?.name ?? '无'),
+        ('原始音符编号', m.lastRawNote == null ? '—' : '${m.lastRawNote}（${Pitch.name(m.lastRawNote!)}）'),
+        ('校正后音符', m.lastNote == null ? '—' : '${m.lastNote}（${Pitch.name(m.lastNote!)}）'),
+        ('校准偏移', CalibrationMath.semitoneLabel(off)),
+        ('力度', m.lastNote == null ? '—' : '${m.lastVelocity}'),
+        ('延音踏板（CC64）', m.sustainDown ? '踩下' : '抬起'),
+        ('按住的琴键', m.held.isEmpty ? '无' : (m.held.toList()..sort()).map(Pitch.name).join(' ')),
       ],
     );
   }
 
   Widget _micDiagnostics(BuildContext context, MicService? mic) {
     if (mic == null || !mic.isListening) {
-      return const _KvCard(rows: [('Status', 'Microphone off — start listening to see raw values')]);
+      return const _KvCard(rows: [('状态', '麦克风已关闭——开始聆听后可查看原始数值')]);
     }
     final p = mic.profile;
     final f = mic.lastFrame;
@@ -567,24 +567,24 @@ class _InputTestScreenState extends State<InputTestScreen> with WidgetsBindingOb
       header: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('RMS level', style: Theme.of(context).textTheme.labelLarge),
+          Text('RMS 电平', style: Theme.of(context).textTheme.labelLarge),
           const SizedBox(height: 8),
           InputLevelMeter(level: mic.level, noiseFloor: p.noiseFloor > 0 ? p.noiseFloor : mic.noiseEstimate, gate: mic.tracker.gate),
           const SizedBox(height: 12),
         ],
       ),
       rows: [
-        ('Frequency', hz == null ? 'No pitch' : '${hz.toStringAsFixed(1)} Hz'),
-        ('Tuning (A4 = ${p.a4Hz.round()} Hz)', cents),
-        ('Clarity', f == null ? '—' : '${(f.clarity * 100).round()}%'),
+        ('频率', hz == null ? '无音高' : '${hz.toStringAsFixed(1)} Hz'),
+        ('音准（A4 = ${p.a4Hz.round()} Hz）', cents),
+        ('清晰度', f == null ? '—' : '${(f.clarity * 100).round()}%'),
         ('RMS', mic.level.toStringAsFixed(4)),
-        ('Noise floor (calibrated)', p.noiseFloor > 0 ? p.noiseFloor.toStringAsFixed(4) : 'Not measured'),
-        ('Noise estimate (live)', mic.noiseEstimate.toStringAsFixed(4)),
-        ('Gate', mic.tracker.gate.toStringAsFixed(4)),
-        ('Raw MIDI', raw),
-        ('After calibration (${CalibrationMath.semitoneLabel(p.totalOffset)})', corrected),
-        ('Current note', mic.currentNote == null ? 'None' : Pitch.name(mic.currentNote!)),
-        ('Last confidence', conf == null ? '—' : '${(conf * 100).round()}%${conf < CalibrationMath.minConfidence ? ' (uncertain)' : ''}'),
+        ('噪声底（已校准）', p.noiseFloor > 0 ? p.noiseFloor.toStringAsFixed(4) : '未测量'),
+        ('噪声估算（实时）', mic.noiseEstimate.toStringAsFixed(4)),
+        ('门限', mic.tracker.gate.toStringAsFixed(4)),
+        ('原始 MIDI', raw),
+        ('校准后（${CalibrationMath.semitoneLabel(p.totalOffset)}）', corrected),
+        ('当前音符', mic.currentNote == null ? '无' : Pitch.name(mic.currentNote!)),
+        ('最近置信度', conf == null ? '—' : '${(conf * 100).round()}%${conf < CalibrationMath.minConfidence ? '（存疑）' : ''}'),
       ],
     );
   }

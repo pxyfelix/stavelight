@@ -111,25 +111,25 @@ abstract final class CalibrationMath {
   static String semitoneLabel(int n) {
     if (n != 0 && n % 12 == 0) {
       final o = n ~/ 12;
-      return '${signed(o)} ${o.abs() == 1 ? 'octave' : 'octaves'}';
+      return '${signed(o)} 个八度';
     }
-    return '${signed(n)} ${n.abs() == 1 ? 'semitone' : 'semitones'}';
+    return '${signed(n)} 个半音';
   }
 
   static String octaveHint(int midi) {
-    if (midi == middleC) return 'middle C';
+    if (midi == middleC) return '中央 C';
     final d = midi - middleC;
     if (d % 12 == 0) {
       final o = d.abs() ~/ 12;
-      return '${o == 1 ? 'one octave' : '$o octaves'} ${d > 0 ? 'above' : 'below'} middle C';
+      return '${d > 0 ? '高' : '低'}${o == 1 ? '一个八度' : ' $o 个八度'}';
     }
-    return 'octave ${Pitch.octaveOf(midi)}';
+    return '八度 ${Pitch.octaveOf(midi)}';
   }
 
   static String centsLabel(double cents) {
     final c = cents.round();
-    if (c.abs() <= 5) return 'In tune (${signed(c)} cents)';
-    return '${signed(c)} cents (${c > 0 ? 'sharp' : 'flat'})';
+    if (c.abs() <= 5) return '音准正确（${signed(c)} 音分）';
+    return '${signed(c)} 音分（${c > 0 ? '偏高' : '偏低'}）';
   }
 }
 
@@ -144,12 +144,12 @@ class ConfidenceBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = confidence;
     final (icon, color, text) = c == null
-        ? (Icons.check_circle, SlColors.good, 'Exact (MIDI)')
+        ? (Icons.check_circle, SlColors.good, '精确（MIDI）')
         : c >= 0.8
-        ? (Icons.check_circle_outline, SlColors.good, 'Confidence ${(c * 100).round()}%')
+        ? (Icons.check_circle_outline, SlColors.good, '置信度 ${(c * 100).round()}%')
         : c >= CalibrationMath.minConfidence
-        ? (Icons.adjust, SlColors.warn, 'Confidence ${(c * 100).round()}%')
-        : (Icons.help_outline, SlColors.unsure, 'Uncertain ${(c * 100).round()}%');
+        ? (Icons.adjust, SlColors.warn, '置信度 ${(c * 100).round()}%')
+        : (Icons.help_outline, SlColors.unsure, '存疑 ${(c * 100).round()}%');
     return Semantics(
       label: text,
       excludeSemantics: true,
@@ -185,7 +185,7 @@ class InputLevelMeter extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final pct = (CalibrationMath.meter(level) * 100).round();
     return Semantics(
-      label: 'Input level $pct percent',
+      label: '输入电平 $pct%',
       child: SizedBox(
         height: 16,
         width: double.infinity,
@@ -249,9 +249,9 @@ class _MeterPainter extends CustomPainter {
 
 /// Calibration status label for a saved profile.
 (String, IconData, Color) calibrationStatus(CalibrationProfile? p, {bool dirty = false}) {
-  if (p == null || p.calibratedAt == null) return ('Not calibrated', Icons.radio_button_unchecked, SlColors.unsure);
-  if (dirty || !p.confirmed) return ('Needs confirmation', Icons.error_outline, SlColors.warn);
-  return ('Calibrated on ${formatDate(p.calibratedAt!)}', Icons.verified, SlColors.good);
+  if (p == null || p.calibratedAt == null) return ('未校准', Icons.radio_button_unchecked, SlColors.unsure);
+  if (dirty || !p.confirmed) return ('需要确认', Icons.error_outline, SlColors.warn);
+  return ('已于 ${formatDate(p.calibratedAt!)} 校准', Icons.verified, SlColors.good);
 }
 
 /// Scrollable panel body, centred and width-limited for tablets/landscape. The [header] stays pinned
@@ -297,7 +297,7 @@ class _StatusCard extends StatelessWidget {
     required this.status,
     this.confidence,
     this.exact = false,
-    this.placeholder = 'No note yet',
+    this.placeholder = '尚未收到音符',
   });
 
   @override
@@ -309,7 +309,7 @@ class _StatusCard extends StatelessWidget {
     return Semantics(
       container: true,
       label:
-          'Input status. $input. ${n == null ? placeholder : 'Detected ${Pitch.spokenName(n)}${uncertain ? ', uncertain' : ''}'}. ${status.$1}',
+          '输入状态。$input。${n == null ? placeholder : '检测到 ${Pitch.spokenName(n)}${uncertain ? '，不确定' : ''}'}。${status.$1}',
       child: Card(
         child: Padding(
           padding: const EdgeInsets.all(16),
@@ -341,7 +341,7 @@ class _StatusCard extends StatelessWidget {
                   children: [
                     Text(input, style: t.titleSmall),
                     const SizedBox(height: 4),
-                    Text(n == null ? 'Octave —' : 'Octave ${Pitch.octaveOf(n)}', style: t.bodyMedium),
+                    Text(n == null ? '八度 —' : '八度 ${Pitch.octaveOf(n)}', style: t.bodyMedium),
                     const SizedBox(height: 6),
                     if (n != null) ConfidenceBadge(exact ? null : confidence),
                     const SizedBox(height: 6),
@@ -398,12 +398,12 @@ class _Stepper extends StatelessWidget {
     child: Row(
       children: [
         Expanded(child: Text(label, style: Theme.of(context).textTheme.bodyLarge)),
-        IconButton.outlined(tooltip: 'Lower $unit', onPressed: onMinus, icon: const Icon(Icons.remove)),
+        IconButton.outlined(tooltip: '降低$unit', onPressed: onMinus, icon: const Icon(Icons.remove)),
         ConstrainedBox(
           constraints: const BoxConstraints(minWidth: 56),
           child: Text(value, textAlign: TextAlign.center, style: Theme.of(context).textTheme.titleMedium),
         ),
-        IconButton.outlined(tooltip: 'Raise $unit', onPressed: onPlus, icon: const Icon(Icons.add)),
+        IconButton.outlined(tooltip: '升高$unit', onPressed: onPlus, icon: const Icon(Icons.add)),
       ],
     ),
   );
@@ -440,7 +440,7 @@ class _CalibrationScreenState extends State<CalibrationScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Input setup'), actions: [HelpButton(_kind == InputKind.mic ? 'mic' : 'midi', size: 24)]),
+      appBar: AppBar(title: const Text('输入设置'), actions: [HelpButton(_kind == InputKind.mic ? 'mic' : 'midi', size: 24)]),
       body: SafeArea(
         child: Column(
           children: [
@@ -454,8 +454,8 @@ class _CalibrationScreenState extends State<CalibrationScreen> {
                     showSelectedIcon: false,
                     style: const ButtonStyle(minimumSize: WidgetStatePropertyAll(Size(48, 52))),
                     segments: const [
-                      ButtonSegment(value: InputKind.midi, icon: Icon(Icons.piano), label: Text('MIDI keyboard')),
-                      ButtonSegment(value: InputKind.mic, icon: Icon(Icons.mic_none), label: Text('Microphone')),
+                      ButtonSegment(value: InputKind.midi, icon: Icon(Icons.piano), label: Text('MIDI 键盘')),
+                      ButtonSegment(value: InputKind.mic, icon: Icon(Icons.mic_none), label: Text('麦克风')),
                     ],
                     selected: {_kind},
                     onSelectionChanged: (s) => _select(s.first),
@@ -501,7 +501,7 @@ class _MidiPanelState extends State<_MidiPanel> {
     try {
       await f();
     } catch (e) {
-      if (mounted) setState(() => _saveMessage = 'Something went wrong: $e');
+      if (mounted) setState(() => _saveMessage = '出了点问题：$e');
     }
   }
 
@@ -510,14 +510,14 @@ class _MidiPanelState extends State<_MidiPanel> {
       context: context,
       builder: (c) => AlertDialog(
         icon: const Icon(Icons.bluetooth_searching),
-        title: const Text('Scan for Bluetooth MIDI'),
+        title: const Text('扫描蓝牙 MIDI'),
         content: const Text(
-          'Your phone will now ask for Bluetooth permission so Stavelight can find nearby MIDI keyboards. '
-          'Turn on your keyboard and its Bluetooth MIDI mode first. The scan takes about 8 seconds.',
+          '你的手机接下来会请求蓝牙权限，以便 Stavelight 查找附近的 MIDI 键盘。'
+          '请先打开键盘的蓝牙 MIDI 模式。扫描大约需要 8 秒。',
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Not now')),
-          FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Continue')),
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('暂不')),
+          FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('继续')),
         ],
       ),
     );
@@ -554,7 +554,7 @@ class _MidiPanelState extends State<_MidiPanel> {
 
   Future<void> _save(AppState app, MidiDevice d) => _guard(() async {
     await app.saveCalibration(app.midiProfile(d.name)..confirmed = true);
-    if (mounted) setState(() => _saveMessage = 'Saved for ${d.name}.');
+    if (mounted) setState(() => _saveMessage = '已为 ${d.name} 保存。');
   });
 
   void _applyCorrection(AppState app, MidiDevice d, int raw) {
@@ -563,7 +563,7 @@ class _MidiPanelState extends State<_MidiPanel> {
       ..semitoneOffset = CalibrationMath.midiCorrection(raw);
     setState(() {});
     _save(app, d).then((_) {
-      if (mounted) setState(() => _saveMessage = 'Correction ${CalibrationMath.semitoneLabel(p.totalOffset)} saved for ${d.name}.');
+      if (mounted) setState(() => _saveMessage = '已为 ${d.name} 保存校正 ${CalibrationMath.semitoneLabel(p.totalOffset)}。');
     });
   }
 
@@ -585,35 +585,35 @@ class _MidiPanelState extends State<_MidiPanel> {
     final t = Theme.of(context).textTheme;
     final device = midi.connected;
     final saved = device == null ? null : app.calibrations['midi:${device.name}'];
-    final status = device == null ? ('No keyboard connected', Icons.link_off, SlColors.unsure) : calibrationStatus(saved);
+    final status = device == null ? ('未连接键盘', Icons.link_off, SlColors.unsure) : calibrationStatus(saved);
     final unavailable = midi.status == MidiStatus.unavailable;
 
     return _PanelList(
       header: _StatusCard(
-        input: device == null ? 'MIDI keyboard' : 'MIDI · ${device.name}',
+        input: device == null ? 'MIDI 键盘' : 'MIDI · ${device.name}',
         note: device == null ? null : midi.lastNote,
         exact: true,
-        placeholder: device == null ? 'Connect a keyboard' : 'Press any key',
+        placeholder: device == null ? '请连接键盘' : '请按任意琴键',
         status: status,
       ),
       children: [
         const InfoBanner(
-          'MIDI is the most accurate input: it reports exactly which key you press, when you release it, '
-          'and the sustain pedal. It does not use the microphone.',
+          'MIDI 是最精确的输入方式：它能准确报告你按下了哪个键、何时松开，'
+          '以及延音踏板。它不会使用麦克风。',
           icon: Icons.verified_outlined,
         ),
         if (unavailable) ...[
           const SizedBox(height: 12),
           InfoBanner(
-            'MIDI isn’t available on this device right now. You can still use the microphone.',
+            '此设备上的 MIDI 暂时不可用。你仍然可以使用麦克风。',
             icon: Icons.portable_wifi_off,
             color: SlColors.warn,
-            action: TextButton(onPressed: widget.onUseMic, child: const Text('Use microphone')),
+            action: TextButton(onPressed: widget.onUseMic, child: const Text('改用麦克风')),
           ),
           if (midi.error != null)
             Padding(
               padding: const EdgeInsets.fromLTRB(4, 6, 4, 0),
-              child: Text('Details: ${midi.error}', style: t.bodySmall, maxLines: 3, overflow: TextOverflow.ellipsis),
+              child: Text('详细信息：${midi.error}', style: t.bodySmall, maxLines: 3, overflow: TextOverflow.ellipsis),
             ),
         ] else if (midi.error != null) ...[
           const SizedBox(height: 12),
@@ -622,20 +622,20 @@ class _MidiPanelState extends State<_MidiPanel> {
         if (midi.status == MidiStatus.disconnected) ...[
           const SizedBox(height: 12),
           InfoBanner(
-            'Keyboard disconnected — reconnect it or choose another input.',
+            '键盘已断开——请重新连接，或选择其他输入方式。',
             icon: Icons.usb_off,
             color: SlColors.warn,
-            action: TextButton(onPressed: widget.onUseMic, child: const Text('Use microphone')),
+            action: TextButton(onPressed: widget.onUseMic, child: const Text('改用麦克风')),
           ),
         ],
-        SectionTitle('Devices', trailing: HelpButton('midi')),
+        SectionTitle('设备', trailing: HelpButton('midi')),
         _devices(context, midi),
         if (device != null) ...[
-          SectionTitle('Live input'),
+          SectionTitle('实时输入'),
           _live(context, midi),
-          SectionTitle('Key test'),
+          SectionTitle('按键测试'),
           _keyTest(context, app, midi, device),
-          SectionTitle('Manual correction'),
+          SectionTitle('手动校正'),
           _manualCard(context, app, device),
         ],
       ],
@@ -660,7 +660,7 @@ class _MidiPanelState extends State<_MidiPanel> {
                   children: [
                     const LinearProgressIndicator(),
                     const SizedBox(height: 8),
-                    Text(scanning ? 'Looking for Bluetooth MIDI keyboards…' : 'Connecting…', style: t.bodyMedium),
+                    Text(scanning ? '正在查找蓝牙 MIDI 键盘…' : '正在连接…', style: t.bodyMedium),
                   ],
                 ),
               ),
@@ -668,8 +668,8 @@ class _MidiPanelState extends State<_MidiPanel> {
               Padding(
                 padding: const EdgeInsets.all(16),
                 child: Text(
-                  'No MIDI devices found. Plug your keyboard in by USB (on Android you may need an OTG adapter), '
-                  'then tap Refresh — or scan for a Bluetooth MIDI keyboard.',
+                  '未找到 MIDI 设备。请通过 USB 连接键盘（安卓设备可能需要 OTG 转接头），'
+                  '然后点击“刷新”——或扫描蓝牙 MIDI 键盘。',
                   style: t.bodyMedium,
                 ),
               )
@@ -684,12 +684,12 @@ class _MidiPanelState extends State<_MidiPanel> {
                   OutlinedButton.icon(
                     onPressed: scanning ? null : () => _guard(midi.refresh),
                     icon: const Icon(Icons.refresh),
-                    label: const Text('Refresh'),
+                    label: const Text('刷新'),
                   ),
                   OutlinedButton.icon(
                     onPressed: scanning ? null : () => _scanBluetooth(midi),
                     icon: const Icon(Icons.bluetooth_searching),
-                    label: const Text('Scan for Bluetooth MIDI'),
+                    label: const Text('扫描蓝牙 MIDI'),
                   ),
                 ],
               ),
@@ -703,19 +703,19 @@ class _MidiPanelState extends State<_MidiPanel> {
   Widget _deviceTile(BuildContext context, MidiService midi, MidiDevice d, {required bool busy}) {
     final isConnected = midi.connected?.id == d.id;
     final (icon, kind) = switch (d.type) {
-      MidiDeviceType.ble => (Icons.bluetooth, 'Bluetooth'),
-      MidiDeviceType.serial => (Icons.usb, 'USB / wired'),
-      MidiDeviceType.network => (Icons.lan, 'Network'),
+      MidiDeviceType.ble => (Icons.bluetooth, '蓝牙'),
+      MidiDeviceType.serial => (Icons.usb, 'USB / 有线'),
+      MidiDeviceType.network => (Icons.lan, '网络'),
       _ => (Icons.piano, 'MIDI'),
     };
     return ListTile(
       minTileHeight: 64,
       leading: Icon(icon),
-      title: Text(d.name.isEmpty ? 'Unnamed device' : d.name),
-      subtitle: Text(isConnected ? '$kind · Connected' : kind),
+      title: Text(d.name.isEmpty ? '未命名设备' : d.name),
+      subtitle: Text(isConnected ? '$kind · 已连接' : kind),
       trailing: isConnected
-          ? OutlinedButton(onPressed: busy ? null : () => _guard(() async => midi.disconnect()), child: const Text('Disconnect'))
-          : FilledButton.tonal(onPressed: busy ? null : () => _guard(() async => midi.connect(d)), child: const Text('Connect')),
+          ? OutlinedButton(onPressed: busy ? null : () => _guard(() async => midi.disconnect()), child: const Text('断开连接'))
+          : FilledButton.tonal(onPressed: busy ? null : () => _guard(() async => midi.connect(d)), child: const Text('连接')),
     );
   }
 
@@ -742,15 +742,15 @@ class _MidiPanelState extends State<_MidiPanel> {
               runSpacing: 12,
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
-                fact('Last note', last == null ? '—' : '${Pitch.name(last)} ($last)'),
-                fact('Raw note number', midi.lastRawNote?.toString() ?? '—'),
-                fact('Velocity', last == null ? '—' : '${midi.lastVelocity}'),
+                fact('最近音符', last == null ? '—' : '${Pitch.name(last)}（$last）'),
+                fact('原始音符编号', midi.lastRawNote?.toString() ?? '—'),
+                fact('力度', last == null ? '—' : '${midi.lastVelocity}'),
                 Semantics(
-                  label: midi.sustainDown ? 'Sustain pedal down' : 'Sustain pedal up',
+                  label: midi.sustainDown ? '延音踏板已踩下' : '延音踏板已抬起',
                   excludeSemantics: true,
                   child: Chip(
                     avatar: Icon(midi.sustainDown ? Icons.arrow_downward : Icons.arrow_upward, size: 18),
-                    label: Text(midi.sustainDown ? 'Pedal down' : 'Pedal up'),
+                    label: Text(midi.sustainDown ? '踏板已踩下' : '踏板已抬起'),
                   ),
                 ),
               ],
@@ -775,9 +775,9 @@ class _MidiPanelState extends State<_MidiPanel> {
     final profile = app.calibrations['midi:${device.name}'];
     final offset = profile?.totalOffset ?? 0;
     final children = <Widget>[
-      Text('Press middle C — the C closest to the middle of your keyboard.', style: t.titleMedium),
+      Text('请弹中央 C——键盘正中间附近的那一个 C。', style: t.titleMedium),
       const SizedBox(height: 4),
-      Text('This checks that your keyboard sends the notes Stavelight expects.', style: t.bodyMedium),
+      Text('这用来检查键盘发送的音符编号是否符合 Stavelight 的预期。', style: t.bodyMedium),
       const SizedBox(height: 12),
     ];
     if (_testing) {
@@ -786,8 +786,8 @@ class _MidiPanelState extends State<_MidiPanel> {
           children: [
             const SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 3)),
             const SizedBox(width: 12),
-            Expanded(child: Text('Waiting for a key…', style: t.bodyLarge)),
-            TextButton(onPressed: _cancelTest, child: const Text('Cancel')),
+            Expanded(child: Text('等待按键…', style: t.bodyLarge)),
+            TextButton(onPressed: _cancelTest, child: const Text('取消')),
           ],
         ),
       );
@@ -798,7 +798,7 @@ class _MidiPanelState extends State<_MidiPanel> {
           child: FilledButton.icon(
             onPressed: () => _startTest(app),
             icon: const Icon(Icons.play_arrow),
-            label: const Text('Start key test'),
+            label: const Text('开始按键测试'),
           ),
         ),
       );
@@ -806,15 +806,15 @@ class _MidiPanelState extends State<_MidiPanel> {
       children.addAll([
         InfoBanner(
           raw == CalibrationMath.middleC
-              ? 'Middle C detected (60). Your keyboard sends standard note numbers.'
-              : 'Middle C detected with your correction (${CalibrationMath.semitoneLabel(offset)}). Raw note was ${Pitch.name(raw)} ($raw).',
+              ? '检测到中央 C（60）。你的键盘发送的是标准音符编号。'
+              : '应用你的校正后检测到中央 C（${CalibrationMath.semitoneLabel(offset)}）。原始音符为 ${Pitch.name(raw)}（$raw）。',
           icon: Icons.check_circle,
           color: SlColors.good,
         ),
         const SizedBox(height: 8),
         Align(
           alignment: Alignment.centerLeft,
-          child: TextButton(onPressed: () => _startTest(app), child: const Text('Test again')),
+          child: TextButton(onPressed: () => _startTest(app), child: const Text('再测一次')),
         ),
       ]);
     } else {
@@ -823,14 +823,14 @@ class _MidiPanelState extends State<_MidiPanel> {
       children.addAll([
         Semantics(
           liveRegion: true,
-          child: Text('Detected ${Pitch.name(raw)} ($raw)', style: t.headlineSmall?.copyWith(fontWeight: FontWeight.w600)),
+          child: Text('检测到 ${Pitch.name(raw)}（$raw）', style: t.headlineSmall?.copyWith(fontWeight: FontWeight.w600)),
         ),
         const SizedBox(height: 4),
         Text(
           far
-              ? 'That’s far from middle C — you may have pressed a different key. Try again with the C nearest the middle.'
-              : 'If you pressed middle C, your keyboard may be transposed or set to a different octave '
-                    '(many keyboards have Transpose or Octave buttons). Fix it on the keyboard, or let Stavelight correct it.',
+              ? '这离中央 C 太远了——你可能按了别的键。请再试一次，按最靠近中间的 C。'
+              : '如果你按的是中央 C，键盘可能设置了移调或不同的八度'
+                    '（很多键盘都有 Transpose 或 Octave 按钮）。请在键盘上修正，或让 Stavelight 自动校正。',
           style: t.bodyMedium,
         ),
         const SizedBox(height: 12),
@@ -840,9 +840,9 @@ class _MidiPanelState extends State<_MidiPanel> {
           children: [
             FilledButton(
               onPressed: () => _applyCorrection(app, device, raw),
-              child: Text('Apply correction (${CalibrationMath.semitoneLabel(needed)})'),
+              child: Text('应用校正（${CalibrationMath.semitoneLabel(needed)}）'),
             ),
-            OutlinedButton(onPressed: () => _startTest(app), child: const Text('I pressed a different key')),
+            OutlinedButton(onPressed: () => _startTest(app), child: const Text('我按的是别的键')),
           ],
         ),
       ]);
@@ -869,21 +869,21 @@ class _MidiPanelState extends State<_MidiPanel> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
-              'Shift every note from this keyboard. Changes apply immediately and are saved.',
+              '整体移动这个键盘的所有音符。更改会立即生效并自动保存。',
               style: Theme.of(context).textTheme.bodyMedium,
             ),
             const SizedBox(height: 8),
             _Stepper(
-              label: 'Octave',
+              label: '八度',
               value: CalibrationMath.signed(oct),
-              unit: 'octave',
+              unit: '八度',
               onMinus: () => _manual(app, device, octave: -1),
               onPlus: () => _manual(app, device, octave: 1),
             ),
             _Stepper(
-              label: 'Semitones',
+              label: '半音',
               value: CalibrationMath.signed(semi),
-              unit: 'semitone',
+              unit: '半音',
               onMinus: () => _manual(app, device, semis: -1),
               onPlus: () => _manual(app, device, semis: 1),
             ),
@@ -891,7 +891,7 @@ class _MidiPanelState extends State<_MidiPanel> {
               alignment: Alignment.centerLeft,
               child: TextButton(
                 onPressed: oct == 0 && semi == 0 ? null : () => _manual(app, device, octave: -oct, semis: -semi),
-                child: const Text('Reset to no correction'),
+                child: const Text('重置为不校正'),
               ),
             ),
           ],
@@ -925,10 +925,10 @@ class _MicPanelState extends State<_MicPanel> with WidgetsBindingObserver {
   bool _dirty = false;
 
   final _checklist = <String, bool>{
-    'Quiet room': false,
-    'Phone near the piano': false,
-    'Play one note at a time': false,
-    'No pedal during calibration': false,
+    '安静的房间': false,
+    '手机靠近钢琴': false,
+    '一次只弹一个音符': false,
+    '校准时不要踩踏板': false,
   };
 
   _MicStep _step = _MicStep.noise;
@@ -1046,7 +1046,7 @@ class _MicPanelState extends State<_MicPanel> with WidgetsBindingObserver {
       if (mounted) {
         ScaffoldMessenger.maybeOf(
           context,
-        )?.showSnackBar(const SnackBar(content: Text('Open your phone’s Settings app and allow the microphone for Stavelight.')));
+        )?.showSnackBar(const SnackBar(content: Text('请打开手机的系统设置，为 Stavelight 开启麦克风权限。')));
       }
     }
   }
@@ -1134,7 +1134,7 @@ class _MicPanelState extends State<_MicPanel> with WidgetsBindingObserver {
       // A single offset must work for both notes, so middle C has to be re-checked.
       _confirmed[0] = false;
       _refIndex = 0;
-      _notice = 'Octave correction changed — let’s re-check middle C first.';
+      _notice = '八度校正已更改——我们先重新检查中央 C。';
     }
     if (_mic?.isListening ?? false) {
       _startReference();
@@ -1149,7 +1149,7 @@ class _MicPanelState extends State<_MicPanel> with WidgetsBindingObserver {
       await _app.saveCalibration(_draft);
       await _app.updateSettings((s) => s.preferredInput = 'mic');
     } catch (e) {
-      if (mounted) setState(() => _notice = 'Couldn’t save the calibration: $e');
+      if (mounted) setState(() => _notice = '无法保存校准：$e');
       return;
     }
     if (!mounted) return;
@@ -1187,17 +1187,17 @@ class _MicPanelState extends State<_MicPanel> with WidgetsBindingObserver {
     final note = mic?.currentNote ?? _last?.midi;
     return _PanelList(
       header: _StatusCard(
-        input: 'Microphone',
+        input: '麦克风',
         note: note,
         confidence: _last?.confidence,
-        placeholder: mic?.isListening ?? false ? 'Listening…' : 'Microphone off',
+        placeholder: mic?.isListening ?? false ? '正在聆听…' : '麦克风已关闭',
         status: calibrationStatus(saved, dirty: _dirty && saved?.calibratedAt != null),
       ),
       children: [
         ..._body(context, mic),
-        SectionTitle('Tuning & sensitivity'),
+        SectionTitle('音准与灵敏度'),
         _tuningCard(context, mic),
-        SectionTitle('Limitations', trailing: HelpButton('mic')),
+        SectionTitle('局限性', trailing: HelpButton('mic')),
         _limitations(context),
       ],
     );
@@ -1205,12 +1205,12 @@ class _MicPanelState extends State<_MicPanel> with WidgetsBindingObserver {
 
   List<Widget> _body(BuildContext context, MicService? mic) {
     final t = Theme.of(context).textTheme;
-    final useMidi = TextButton.icon(onPressed: widget.onUseMidi, icon: const Icon(Icons.piano), label: const Text('Use MIDI instead'));
+    final useMidi = TextButton.icon(onPressed: widget.onUseMidi, icon: const Icon(Icons.piano), label: const Text('改用 MIDI'));
     if (!_started || mic == null) return [_intro(context, useMidi)];
     if (_paused || (mic.status == MicStatus.off && _started)) {
       return [
         const InfoBanner(
-          'Microphone paused. It stops whenever you leave this screen or the app goes to the background.',
+          '麦克风已暂停。离开此页面或应用进入后台时，它会自动停止。',
           icon: Icons.pause_circle_outline,
         ),
         const SizedBox(height: 12),
@@ -1218,7 +1218,7 @@ class _MicPanelState extends State<_MicPanel> with WidgetsBindingObserver {
           spacing: 12,
           runSpacing: 8,
           children: [
-            FilledButton.icon(onPressed: _startMic, icon: const Icon(Icons.mic), label: const Text('Resume')),
+            FilledButton.icon(onPressed: _startMic, icon: const Icon(Icons.mic), label: const Text('继续')),
             useMidi,
           ],
         ),
@@ -1231,15 +1231,15 @@ class _MicPanelState extends State<_MicPanel> with WidgetsBindingObserver {
             children: [
               const SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 3)),
               const SizedBox(width: 12),
-              Expanded(child: Text('Waiting for microphone permission…', style: t.bodyLarge)),
+              Expanded(child: Text('正在等待麦克风权限…', style: t.bodyLarge)),
             ],
           ),
         ];
       case MicStatus.denied:
         return [
           const InfoBanner(
-            'Microphone access is turned off, so Stavelight can’t hear your piano. Audio is only analyzed live on this phone — '
-            'never recorded or uploaded. Allow the microphone in Settings, then come back and tap Try again.',
+            '麦克风访问权限已关闭，Stavelight 无法听到你的钢琴。音频只会在本机实时分析——'
+            '绝不会录制或上传。请在系统设置中允许使用麦克风，然后返回并点击“重试”。',
             icon: Icons.mic_off,
             color: SlColors.warn,
           ),
@@ -1248,8 +1248,8 @@ class _MicPanelState extends State<_MicPanel> with WidgetsBindingObserver {
             spacing: 12,
             runSpacing: 8,
             children: [
-              FilledButton.icon(onPressed: _openSettings, icon: const Icon(Icons.settings), label: const Text('Open settings')),
-              OutlinedButton(onPressed: _startMic, child: const Text('Try again')),
+              FilledButton.icon(onPressed: _openSettings, icon: const Icon(Icons.settings), label: const Text('打开系统设置')),
+              OutlinedButton(onPressed: _startMic, child: const Text('重试')),
               useMidi,
             ],
           ),
@@ -1257,7 +1257,7 @@ class _MicPanelState extends State<_MicPanel> with WidgetsBindingObserver {
       case MicStatus.error:
         return [
           InfoBanner(
-            'The microphone couldn’t start${mic.error == null ? '' : ' (${mic.error})'}.',
+            '麦克风无法启动${mic.error == null ? '' : '（${mic.error}）'}。',
             icon: Icons.error_outline,
             color: SlColors.bad,
           ),
@@ -1266,7 +1266,7 @@ class _MicPanelState extends State<_MicPanel> with WidgetsBindingObserver {
             spacing: 12,
             runSpacing: 8,
             children: [
-              FilledButton(onPressed: _startMic, child: const Text('Try again')),
+              FilledButton(onPressed: _startMic, child: const Text('重试')),
               useMidi,
             ],
           ),
@@ -1282,11 +1282,11 @@ class _MicPanelState extends State<_MicPanel> with WidgetsBindingObserver {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text('Input level', style: t.labelLarge),
+              Text('输入电平', style: t.labelLarge),
               const SizedBox(height: 8),
               InputLevelMeter(level: mic.level, noiseFloor: _draft.noiseFloor > 0 ? _draft.noiseFloor : null, gate: mic.tracker.gate),
               const SizedBox(height: 6),
-              Text('Orange mark: room noise · dark mark: loudest sound ignored', style: t.bodySmall),
+              Text('橙线：房间噪声 · 深色线：会被忽略的最强声音', style: t.bodySmall),
             ],
           ),
         ),
@@ -1312,19 +1312,19 @@ class _MicPanelState extends State<_MicPanel> with WidgetsBindingObserver {
               children: [
                 Icon(Icons.mic_none, color: Theme.of(context).colorScheme.primary),
                 const SizedBox(width: 10),
-                Expanded(child: Text('Why the microphone?', style: t.titleMedium)),
+                Expanded(child: Text('为什么使用麦克风？', style: t.titleMedium)),
                 HelpButton('mic'),
               ],
             ),
             const SizedBox(height: 8),
             Text(
-              'Without a MIDI keyboard, Stavelight listens to your piano to hear which note you play. '
-              'Calibration checks it hears the right octave in your room.',
+              '没有 MIDI 键盘时，Stavelight 会通过聆听钢琴来判断你弹了哪个音。'
+              '校准会检查它能否在你的房间中听出正确的八度。',
             ),
             const SizedBox(height: 8),
-            const _Bullet(Icons.lock_outline, 'Audio is analyzed live on this phone. It is never recorded, saved or uploaded.'),
+            const _Bullet(Icons.lock_outline, '音频只会在本机实时分析，绝不会录制、保存或上传。'),
             const SizedBox(height: 8),
-            Text('Before you start', style: t.titleSmall),
+            Text('开始之前', style: t.titleSmall),
             for (final item in _checklist.keys)
               CheckboxListTile(
                 contentPadding: EdgeInsets.zero,
@@ -1335,11 +1335,11 @@ class _MicPanelState extends State<_MicPanel> with WidgetsBindingObserver {
               ),
             const SizedBox(height: 8),
             Semantics(
-              hint: 'Your phone will ask for microphone permission',
-              child: FilledButton.icon(onPressed: _startMic, icon: const Icon(Icons.mic), label: const Text('Start microphone check')),
+              hint: '手机会请求麦克风权限',
+              child: FilledButton.icon(onPressed: _startMic, icon: const Icon(Icons.mic), label: const Text('开始麦克风检查')),
             ),
             const SizedBox(height: 4),
-            Text('Your phone will ask for microphone permission.', style: t.bodySmall, textAlign: TextAlign.center),
+            Text('手机会请求麦克风权限。', style: t.bodySmall, textAlign: TextAlign.center),
             const SizedBox(height: 4),
             Center(child: useMidi),
           ],
@@ -1358,24 +1358,24 @@ class _MicPanelState extends State<_MicPanel> with WidgetsBindingObserver {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text('Step 1 of 2 · Noise check', style: t.labelLarge),
+            Text('第 1 步，共 2 步 · 噪声检查', style: t.labelLarge),
             const SizedBox(height: 4),
-            Text(floor == null ? 'Stay quiet for a moment' : 'Room measured', style: t.headlineSmall),
+            Text(floor == null ? '请保持安静片刻' : '房间噪声已测量', style: t.headlineSmall),
             const SizedBox(height: 8),
             if (floor == null) ...[
-              const Text('Stavelight is measuring the background sound in your room. Don’t play yet.'),
+              const Text('Stavelight 正在测量你房间的背景声音。请先不要弹奏。'),
               const SizedBox(height: 12),
-              LinearProgressIndicator(value: _noiseProgress, semanticsLabel: 'Measuring room noise'),
+              LinearProgressIndicator(value: _noiseProgress, semanticsLabel: '正在测量房间噪声'),
             ] else ...[
               switch (level!) {
-                NoiseLevel.quiet => const InfoBanner('Quiet room — good for detection.', icon: Icons.check_circle, color: SlColors.good),
+                NoiseLevel.quiet => const InfoBanner('安静的房间——有利于检测。', icon: Icons.check_circle, color: SlColors.good),
                 NoiseLevel.moderate => const InfoBanner(
-                  'Some background noise. Detection should work; play each note firmly.',
+                  '有一些背景噪声。检测应该可以正常工作；每个音符请弹得清晰有力。',
                   icon: Icons.hearing,
                   color: SlColors.warn,
                 ),
                 NoiseLevel.noisy => const InfoBanner(
-                  'Room is noisy — detection may be unreliable. Try a quieter spot, move the phone closer to the piano, or use MIDI.',
+                  '房间太吵——检测可能不可靠。请换到更安静的位置、把手机靠近钢琴，或使用 MIDI。',
                   icon: Icons.warning_amber,
                   color: SlColors.bad,
                 ),
@@ -1385,8 +1385,8 @@ class _MicPanelState extends State<_MicPanel> with WidgetsBindingObserver {
                 spacing: 12,
                 runSpacing: 8,
                 children: [
-                  FilledButton(onPressed: _startReference, child: Text(level == NoiseLevel.noisy ? 'Continue anyway' : 'Continue')),
-                  OutlinedButton(onPressed: _startNoise, child: const Text('Measure again')),
+                  FilledButton(onPressed: _startReference, child: Text(level == NoiseLevel.noisy ? '仍然继续' : '继续')),
+                  OutlinedButton(onPressed: _startNoise, child: const Text('重新测量')),
                   useMidi,
                 ],
               ),
@@ -1402,14 +1402,14 @@ class _MicPanelState extends State<_MicPanel> with WidgetsBindingObserver {
     final expected = _refs[_refIndex];
     final r = _result;
     final children = <Widget>[
-      Text('Step 2 of 2 · Reference notes', style: t.labelLarge),
+      Text('第 2 步，共 2 步 · 参考音', style: t.labelLarge),
       const SizedBox(height: 4),
-      Text(_refIndex == 0 ? 'Play middle C (C4)' : 'Play C5 (one octave higher)', style: t.headlineSmall),
+      Text(_refIndex == 0 ? '请弹中央 C（C4）' : '请弹 C5（高一个八度）', style: t.headlineSmall),
       const SizedBox(height: 4),
       Text(
         _refIndex == 0
-            ? 'The C closest to the middle of the keyboard. Play it firmly, once, and let it ring.'
-            : 'The next C up from middle C — eight white keys to the right. Play it firmly, once.',
+            ? '键盘中间附近的那一个 C。请有力地弹一次，并让它自然延音。'
+            : '中央 C 往上的下一个 C——即向右数八个白键。请有力地弹一次。',
       ),
       const SizedBox(height: 8),
       Wrap(
@@ -1422,7 +1422,7 @@ class _MicPanelState extends State<_MicPanel> with WidgetsBindingObserver {
                 size: 18,
                 color: _confirmed[i] ? SlColors.good : null,
               ),
-              label: Text('${Pitch.name(_refs[i])}${_confirmed[i] ? ' confirmed' : ''}'),
+              label: Text('${Pitch.name(_refs[i])}${_confirmed[i] ? ' 已确认' : ''}'),
             ),
         ],
       ),
@@ -1436,7 +1436,7 @@ class _MicPanelState extends State<_MicPanel> with WidgetsBindingObserver {
           children: [
             const SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 3)),
             const SizedBox(width: 12),
-            Expanded(child: Text('Listening…', style: t.titleMedium)),
+            Expanded(child: Text('正在聆听…', style: t.titleMedium)),
           ],
         ),
       );
@@ -1447,9 +1447,9 @@ class _MicPanelState extends State<_MicPanel> with WidgetsBindingObserver {
     children.addAll([
       const Divider(height: 32),
       _Stepper(
-        label: 'Adjust octave',
+        label: '调整八度',
         value: CalibrationMath.signed(_draft.octaveOffset),
-        unit: 'octave',
+        unit: '八度',
         onMinus: () => _adjustOctave(-1),
         onPlus: () => _adjustOctave(1),
       ),
@@ -1458,7 +1458,7 @@ class _MicPanelState extends State<_MicPanel> with WidgetsBindingObserver {
         spacing: 12,
         runSpacing: 8,
         children: [
-          OutlinedButton.icon(onPressed: _startReference, icon: const Icon(Icons.replay), label: const Text('Test again')),
+          OutlinedButton.icon(onPressed: _startReference, icon: const Icon(Icons.replay), label: const Text('再测一次')),
           useMidi,
         ],
       ),
@@ -1479,16 +1479,16 @@ class _MicPanelState extends State<_MicPanel> with WidgetsBindingObserver {
       runSpacing: 6,
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
-        Text('Heard ${Pitch.name(heard!)}', style: t.headlineSmall?.copyWith(fontWeight: FontWeight.w600)),
-        Text('octave ${Pitch.octaveOf(heard)}', style: t.bodyMedium),
+        Text('听到 ${Pitch.name(heard!)}', style: t.headlineSmall?.copyWith(fontWeight: FontWeight.w600)),
+        Text('八度 ${Pitch.octaveOf(heard)}', style: t.bodyMedium),
         ConfidenceBadge(r.confidence),
       ],
     );
     const tips = [
-      _Bullet(Icons.touch_app_outlined, 'Play a single key firmly and let it ring.'),
-      _Bullet(Icons.phone_android, 'Move the phone closer to the piano.'),
-      _Bullet(Icons.volume_off_outlined, 'Reduce background noise (TV, fans, talking).'),
-      _Bullet(Icons.do_not_touch_outlined, 'Keep your foot off the pedal.'),
+      _Bullet(Icons.touch_app_outlined, '请有力地弹响一个琴键，并让它自然延音。'),
+      _Bullet(Icons.phone_android, '把手机靠近钢琴。'),
+      _Bullet(Icons.volume_off_outlined, '减少背景噪声（电视、风扇、说话声）。'),
+      _Bullet(Icons.do_not_touch_outlined, '校准时脚不要踩踏板。'),
     ];
     switch (r.outcome) {
       case ReferenceOutcome.match:
@@ -1497,12 +1497,12 @@ class _MicPanelState extends State<_MicPanel> with WidgetsBindingObserver {
           children: [
             heardLine(),
             const SizedBox(height: 8),
-            Text('Is this the note you played?', style: t.titleMedium),
+            Text('这是你弹的音符吗？', style: t.titleMedium),
             const SizedBox(height: 8),
             Wrap(
               spacing: 12,
               runSpacing: 8,
-              children: [FilledButton.icon(onPressed: _confirmYes, icon: const Icon(Icons.check), label: const Text('Yes'))],
+              children: [FilledButton.icon(onPressed: _confirmYes, icon: const Icon(Icons.check), label: const Text('是'))],
             ),
           ],
         );
@@ -1516,9 +1516,9 @@ class _MicPanelState extends State<_MicPanel> with WidgetsBindingObserver {
             heardLine(),
             const SizedBox(height: 8),
             Text(
-              'That’s ${n == 1 ? 'one octave' : '$n octaves'} ${above ? 'above' : 'below'} ${Pitch.name(expected)}. '
-              'If you played ${Pitch.name(expected)}, the detector is hearing ${above ? 'an overtone' : 'a lower resonance'}. '
-              'Correct it so a right note is never judged as the wrong octave.',
+              '检测结果比 ${Pitch.name(expected)} ${above ? '高' : '低'}${n == 1 ? '一个八度' : ' $n 个八度'}。'
+              '如果你弹的是 ${Pitch.name(expected)}，说明检测器听到了${above ? '泛音' : '更低的共振'}。'
+              '请校正它，避免把弹对的音判成错误的八度。',
             ),
             const SizedBox(height: 12),
             Wrap(
@@ -1527,7 +1527,7 @@ class _MicPanelState extends State<_MicPanel> with WidgetsBindingObserver {
               children: [
                 FilledButton(
                   onPressed: () => _adjustOctave(change),
-                  child: Text('Apply correction (${CalibrationMath.semitoneLabel(change * 12)})'),
+                  child: Text('应用校正（${CalibrationMath.semitoneLabel(change * 12)}）'),
                 ),
               ],
             ),
@@ -1540,8 +1540,8 @@ class _MicPanelState extends State<_MicPanel> with WidgetsBindingObserver {
             heardLine(),
             const SizedBox(height: 8),
             Text(
-              'That isn’t a C. Check that you played ${Pitch.name(expected)} and test again. '
-              'If you did, your piano may be tuned away from A4 = ${_draft.a4Hz.round()} Hz — check the tuning reference below.',
+              '这不是 C。请确认你弹的是 ${Pitch.name(expected)}，然后再测一次。'
+              '如果你确实弹对了，钢琴的音准可能偏离了 A4 = ${_draft.a4Hz.round()} Hz——请检查下方的调音基准。',
             ),
           ],
         );
@@ -1550,14 +1550,14 @@ class _MicPanelState extends State<_MicPanel> with WidgetsBindingObserver {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text("Couldn't hear a clear note", style: t.headlineSmall?.copyWith(fontWeight: FontWeight.w600)),
+            Text('无法听到清晰的音符', style: t.headlineSmall?.copyWith(fontWeight: FontWeight.w600)),
             const SizedBox(height: 4),
             Text(
               r.outcome == ReferenceOutcome.noSignal
-                  ? 'Nothing was detected in 8 seconds.'
+                  ? '8 秒内没有检测到任何声音。'
                   : heard == null
-                  ? 'There was sound, but no single clear pitch.'
-                  : 'Possibly ${Pitch.name(heard)}, but not confidently enough to count.',
+                  ? '有声音，但没有单一清晰的音高。'
+                  : '可能是 ${Pitch.name(heard)}，但置信度不足以确认。',
             ),
             if (heard != null) ...[const SizedBox(height: 6), Align(alignment: Alignment.centerLeft, child: ConfidenceBadge(r.confidence))],
             const SizedBox(height: 8),
@@ -1575,13 +1575,13 @@ class _MicPanelState extends State<_MicPanel> with WidgetsBindingObserver {
         padding: const EdgeInsets.all(20),
         child: Column(
           children: [
-            const Icon(Icons.check_circle, size: 72, color: SlColors.good, semanticLabel: 'Success'),
+            const Icon(Icons.check_circle, size: 72, color: SlColors.good, semanticLabel: '成功'),
             const SizedBox(height: 8),
-            Text('Calibrated', style: t.headlineMedium?.copyWith(fontWeight: FontWeight.w700)),
+            Text('校准完成', style: t.headlineMedium?.copyWith(fontWeight: FontWeight.w700)),
             const SizedBox(height: 8),
             Text(
-              'Middle C and C5 were heard and confirmed${off == 0 ? '' : ', with an octave correction of ${CalibrationMath.signed(off)}'}. '
-              'The microphone is now your practice input.',
+              '已听到并确认中央 C 和 C5${off == 0 ? '' : '，八度校正为 ${CalibrationMath.signed(off)}'}。'
+              '麦克风现在已设为你的练习输入。',
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 16),
@@ -1590,8 +1590,8 @@ class _MicPanelState extends State<_MicPanel> with WidgetsBindingObserver {
               spacing: 12,
               runSpacing: 8,
               children: [
-                FilledButton(onPressed: () => Navigator.maybePop(context), child: const Text('Done')),
-                OutlinedButton.icon(onPressed: _recalibrate, icon: const Icon(Icons.replay), label: const Text('Recalibrate')),
+                FilledButton(onPressed: () => Navigator.maybePop(context), child: const Text('完成')),
+                OutlinedButton.icon(onPressed: _recalibrate, icon: const Icon(Icons.replay), label: const Text('重新校准')),
               ],
             ),
           ],
@@ -1604,12 +1604,12 @@ class _MicPanelState extends State<_MicPanel> with WidgetsBindingObserver {
     final t = Theme.of(context).textTheme;
     final f = mic?.lastFrame;
     final listening = mic?.isListening ?? false;
-    String live = 'Play a note to see how close it is to the reference.';
+    String live = '弹一个音符，看看它与基准音有多接近。';
     if (listening && f?.hz != null && f!.clarity >= 0.6) {
       final (n, cents) = CalibrationMath.nearest(f.hz!, a4: _draft.a4Hz);
       live = '${Pitch.name(_draft.correct(n))}: ${CalibrationMath.centsLabel(cents)}';
     } else if (!listening) {
-      live = 'Start the microphone check to see live tuning.';
+      live = '开始麦克风检查后可查看实时音准。';
     }
     return Card(
       child: Padding(
@@ -1617,14 +1617,14 @@ class _MicPanelState extends State<_MicPanel> with WidgetsBindingObserver {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text('Tuning reference: A4 = ${_draft.a4Hz.round()} Hz', style: t.titleSmall),
+            Text('调音基准：A4 = ${_draft.a4Hz.round()} Hz', style: t.titleSmall),
             Slider(
               min: 415,
               max: 466,
               divisions: 51,
               value: _draft.a4Hz.clamp(415, 466).toDouble(),
               label: '${_draft.a4Hz.round()} Hz',
-              semanticFormatterCallback: (v) => 'A4 ${v.round()} hertz',
+              semanticFormatterCallback: (v) => 'A4 ${v.round()} 赫兹',
               onChanged: (v) => setState(() {
                 _draft.a4Hz = v.roundToDouble();
                 _dirty = true;
@@ -1642,26 +1642,26 @@ class _MicPanelState extends State<_MicPanel> with WidgetsBindingObserver {
                           _draft.a4Hz = 440;
                           _dirty = true;
                         }),
-                  child: const Text('Reset to 440'),
+                  child: const Text('重置为 440'),
                 ),
               ],
             ),
             const SizedBox(height: 12),
-            Text('Sensitivity: ${(_draft.sensitivity * 100).round()}%', style: t.titleSmall),
+            Text('灵敏度：${(_draft.sensitivity * 100).round()}%', style: t.titleSmall),
             Slider(
               min: 0,
               max: 1,
               divisions: 10,
               value: _draft.sensitivity.clamp(0.0, 1.0),
               label: '${(_draft.sensitivity * 100).round()}%',
-              semanticFormatterCallback: (v) => 'Sensitivity ${(v * 100).round()} percent',
+              semanticFormatterCallback: (v) => '灵敏度 ${(v * 100).round()}%',
               onChanged: (v) => setState(() {
                 _draft.sensitivity = v;
                 _dirty = true;
               }),
             ),
             Text(
-              'Higher hears quieter notes but may pick up noise. Changes apply immediately and are saved when calibration finishes.',
+              '数值越高越能听到轻柔的音符，但也可能拾取更多噪声。更改会立即生效，并在校准完成后保存。',
               style: t.bodySmall,
             ),
           ],
@@ -1676,12 +1676,12 @@ class _MicPanelState extends State<_MicPanel> with WidgetsBindingObserver {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _Bullet(Icons.volume_up_outlined, 'Room noise, talking or music can hide or confuse notes.'),
-          _Bullet(Icons.waves, 'Sustain pedal and long ringing notes blur into the next note.'),
-          _Bullet(Icons.queue_music, 'Overlapping notes and chords: only one main pitch is heard at a time.'),
-          _Bullet(Icons.graphic_eq, 'Instrument timbre (upright, grand, digital speakers) affects octave detection.'),
-          _Bullet(Icons.height, 'Very low and very high notes are harder to detect reliably.'),
-          _Bullet(Icons.piano, 'For precise feedback, use a MIDI keyboard.'),
+          _Bullet(Icons.volume_up_outlined, '房间噪声、说话声或音乐可能掩盖或干扰音符。'),
+          _Bullet(Icons.waves, '延音踏板和长时间延响的音符会与下一个音符混在一起。'),
+          _Bullet(Icons.queue_music, '重叠的音符与和弦：一次只能听出一个主要音高。'),
+          _Bullet(Icons.graphic_eq, '乐器音色（立式钢琴、三角钢琴、数码扬声器）会影响八度检测。'),
+          _Bullet(Icons.height, '很低和很高的音符更难可靠检测。'),
+          _Bullet(Icons.piano, '如需精确反馈，请使用 MIDI 键盘。'),
         ],
       ),
     ),

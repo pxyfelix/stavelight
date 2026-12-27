@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import '../core/model/calibration.dart';
 import '../core/model/piece.dart';
 import '../core/model/session.dart';
+import '../core/practice/practice_prefs.dart';
 import '../data/library_repository.dart';
 import '../data/settings_repository.dart';
 import '../services/audio_out.dart';
@@ -36,8 +37,16 @@ class AppState extends ChangeNotifier {
     final state = AppState._(library, settingsRepo, settings, calibrations, MidiService(), audio);
     audio.setVolumes(playback: settings.playbackVolume, metronome: settings.metronomeVolume);
     unawaited(audio.init());
-    unawaited(state.midi.refresh());
+    unawaited(state._restoreMidiConnection());
     return state;
+  }
+
+  Future<void> _restoreMidiConnection() async {
+    await midi.reconnectLast(
+      id: settings.lastMidiDeviceId,
+      name: settings.lastMidiDevice,
+      typeName: settings.lastMidiDeviceType,
+    );
   }
 
   /// Created on first use; the microphone is only opened when the user picks mic input.
@@ -54,9 +63,14 @@ class AppState extends ChangeNotifier {
   void _onMidiChanged() {
     final d = midi.connected;
     if (d != null) {
-      midi.profile = midiProfile(d.name);
-      if (settings.lastMidiDevice != d.name) {
+      final profile = midiProfile(d.name);
+      if (!identical(midi.profile, profile)) midi.profile = profile;
+      if (settings.lastMidiDevice != d.name ||
+          settings.lastMidiDeviceId != d.id ||
+          settings.lastMidiDeviceType != d.type.name) {
         settings.lastMidiDevice = d.name;
+        settings.lastMidiDeviceId = d.id;
+        settings.lastMidiDeviceType = d.type.name;
         unawaited(settingsRepo.save(settings));
       }
     }
@@ -84,6 +98,20 @@ class AppState extends ChangeNotifier {
     audio.setVolumes(playback: settings.playbackVolume, metronome: settings.metronomeVolume);
     notifyListeners();
     await settingsRepo.save(settings);
+  }
+
+  PracticePrefs? practicePrefsFor(String pieceId) {
+    final raw = settings.practiceByPiece[pieceId];
+    return raw == null ? null : PracticePrefs.fromJson(raw);
+  }
+
+  Future<void> savePracticePrefs(String pieceId, PracticePrefs prefs) {
+    final raw = prefs.toJson();
+    return updateSettings((s) {
+      s.practiceByPiece[pieceId] = raw;
+      if (prefs.input == InputKind.mic) s.preferredInput = 'mic';
+      if (prefs.input == InputKind.midi) s.preferredInput = 'midi';
+    });
   }
 
   List<Piece> get pieces => library.pieces;
