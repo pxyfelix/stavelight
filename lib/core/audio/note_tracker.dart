@@ -61,7 +61,7 @@ class NoteTracker {
     final mf = f.midiFloat(profile.a4Hz);
     if (mf == null || f.clarity < _clarityMin) {
       _unclearCount++;
-      if (_unclearCount == 3) onUncertain?.call(InputUncertainEvent(f.time, 'No clear pitch (noise or several notes)'));
+      if (_unclearCount == 3) onUncertain?.call(InputUncertainEvent(f.time, '音高不清晰（可能是噪声或多个音）'));
       _lastRms = f.rms;
       return;
     }

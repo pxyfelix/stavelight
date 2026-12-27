@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:provider/provider.dart';
 
 import '../app/app_state.dart';
@@ -18,6 +19,9 @@ class StavelightApp extends StatelessWidget {
     return MaterialApp(
       title: 'Stavelight',
       debugShowCheckedModeBanner: false,
+      locale: const Locale('zh', 'CN'),
+      supportedLocales: const [Locale('zh', 'CN')],
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
       theme: buildTheme(Brightness.light, highContrast: settings.$2),
       darkTheme: buildTheme(Brightness.dark, highContrast: settings.$2),
       themeMode: switch (settings.$1) {

@@ -197,9 +197,9 @@ class PianoKeyboard extends StatelessWidget {
   Widget build(BuildContext context) {
     return LayoutBuilder(builder: (context, c) {
       final layout = layoutFor(c.maxWidth);
-      final held = states.entries.where((e) => e.value.mark == KeyMark.played).map((e) => Pitch.spokenName(e.key)).join(', ');
+      final held = states.entries.where((e) => e.value.mark == KeyMark.played).map((e) => Pitch.spokenName(e.key)).join('、');
       return Semantics(
-        label: 'Piano keyboard${held.isEmpty ? '' : ', playing $held'}',
+        label: '钢琴键盘${held.isEmpty ? '' : '，正在弹奏 $held'}',
         child: GestureDetector(
           onTapDown: onKey == null
               ? null

@@ -9,7 +9,7 @@ import '../model/score.dart';
 import '../util/ids.dart';
 import 'import_types.dart';
 
-const _unreadable = 'This MusicXML file couldn\'t be read. It may be damaged or not a MusicXML score.';
+const _unreadable = '无法读取这个 MusicXML 文件。它可能已损坏，或者不是 MusicXML 乐谱。';
 
 /// Parses a compressed MusicXML (.mxl) archive. Uses META-INF/container.xml's rootfile, else the first score file.
 Score parseMxl(Uint8List zipBytes, {String? fallbackTitle}) {
@@ -17,7 +17,7 @@ Score parseMxl(Uint8List zipBytes, {String? fallbackTitle}) {
   try {
     zip = ZipDecoder().decodeBytes(zipBytes);
   } catch (e) {
-    throw ImportException('This .mxl file couldn\'t be opened. It may be damaged.', '$e');
+    throw ImportException('无法打开这个 .mxl 文件。它可能已损坏。', '$e');
   }
   ArchiveFile? find(String name) {
     for (final f in zip.files) {
@@ -41,7 +41,7 @@ Score parseMxl(Uint8List zipBytes, {String? fallbackTitle}) {
       .where((f) => f.isFile && !f.name.startsWith('META-INF/'))
       .where((f) => f.name.toLowerCase().endsWith('.xml') || f.name.toLowerCase().endsWith('.musicxml'))
       .firstOrNull;
-  if (root == null) throw ImportException('No MusicXML score was found inside this .mxl file.');
+  if (root == null) throw ImportException('在这个 .mxl 文件中找不到 MusicXML 乐谱。');
   return parseMusicXml(_decodeText(root.content), fallbackTitle: fallbackTitle);
 }
 
@@ -74,7 +74,7 @@ Score parseMusicXml(String xmlText, {String? fallbackTitle}) {
   final root = doc.rootElement;
   if (root.name.local == 'score-timewise') {
     throw ImportException(
-      'This MusicXML file is "timewise", which isn\'t supported. Re-export it as standard (partwise) MusicXML.',
+      '这个 MusicXML 文件是 "timewise" 格式，目前不支持。请重新导出为标准（partwise）MusicXML。',
     );
   }
   if (root.name.local != 'score-partwise') throw ImportException(_unreadable, 'root <${root.name.local}>');
@@ -87,7 +87,7 @@ Score parseMusicXml(String xmlText, {String? fallbackTitle}) {
   final title = text(root.getElement('work')?.getElement('work-title')) ??
       text(root.getElement('movement-title')) ??
       fallbackTitle ??
-      'Untitled';
+      '未命名';
   final composer = text(root
       .getElement('identification')
       ?.findElements('creator')
@@ -99,7 +99,7 @@ Score parseMusicXml(String xmlText, {String? fallbackTitle}) {
   };
 
   final parts = root.findElements('part').toList();
-  if (parts.isEmpty) throw ImportException('This MusicXML file has no parts.');
+  if (parts.isEmpty) throw ImportException('这个 MusicXML 文件没有声部。');
 
   final p = _Parser();
   for (var i = 0; i < parts.length; i++) {
@@ -116,13 +116,13 @@ Score parseMusicXml(String xmlText, {String? fallbackTitle}) {
     final name = partNames[id];
     p.tracks.add(TrackInfo(
       index: i,
-      name: (name == null || name.isEmpty) ? 'Part ${i + 1}' : name,
+      name: (name == null || name.isEmpty) ? '第 ${i + 1} 声部' : name,
       noteCount: partNotes.length,
       lowest: lo,
       highest: hi,
     ));
   }
-  if (p.notes.isEmpty && p.rests.isEmpty) throw ImportException('This MusicXML file has no notes.');
+  if (p.notes.isEmpty && p.rests.isEmpty) throw ImportException('这个 MusicXML 文件没有音符。');
 
   final tempoSource = p.soundTempos.isNotEmpty ? p.soundTempos : p.metronomeTempos;
   final tempoByTick = <int, double>{for (final t in tempoSource) t.tick: t.bpm};
@@ -262,13 +262,13 @@ class _Parser {
           case 'barline':
             if (c.getElement('repeat') != null && !_repeatReported) {
               _repeatReported = true;
-              issues.add(ScoreIssue('Repeats are shown once; practice plays straight through.', severity: 'info'));
+              issues.add(ScoreIssue('反复记号只显示一次；练习时会直接顺序演奏。', severity: 'info'));
             }
           case 'note':
             if (c.getElement('grace') != null) {
               if (!_graceReported) {
                 _graceReported = true;
-                issues.add(ScoreIssue('Grace notes were left out.', severity: 'info'));
+                issues.add(ScoreIssue('倚音已略去。', severity: 'info'));
               }
               continue;
             }

@@ -29,16 +29,29 @@ class Spelling {
   int get diatonic => Pitch.diatonicIndex(step, octave);
 
   static const _symbols = {-2: '𝄫', -1: '♭', 0: '', 1: '♯', 2: '𝄪'};
-  static const _spoken = {-2: ' double flat', -1: ' flat', 0: '', 1: ' sharp', 2: ' double sharp'};
+  static const _spoken = {-2: '重降', -1: '降', 0: '', 1: '升', 2: '重升'};
 
   /// Display name such as "E♭4".
   String get label => '${Pitch.stepLetters[step]}${_symbols[alter] ?? ''}$octave';
 
-  /// Screen-reader name such as "E flat 4".
-  String get spoken => '${Pitch.stepLetters[step]}${_spoken[alter] ?? ''} $octave';
+  /// Screen-reader name such as "降E 4".
+  String get spoken => '${_spoken[alter] ?? ''}${Pitch.stepLetters[step]} $octave';
 }
 
 enum StaffHitKind { note, measure, pedal }
+
+String _outcomeName(NoteOutcome outcome) => switch (outcome) {
+  NoteOutcome.pending => '未处理',
+  NoteOutcome.correct => '正确',
+  NoteOutcome.early => '偏早',
+  NoteOutcome.late => '偏晚',
+  NoteOutcome.wrongPitch => '音高错误',
+  NoteOutcome.octaveMismatch => '八度错误',
+  NoteOutcome.missed => '漏弹',
+  NoteOutcome.uncertain => '不确定',
+  NoteOutcome.skipped => '已跳过',
+  NoteOutcome.notAssessed => '未评估',
+};
 
 /// Result of [StaffLayout.hitTest].
 class StaffHit {
@@ -637,27 +650,27 @@ class StaffLayout {
   }
 
   static String valueName(int base) => switch (base) {
-    >= 1920 => 'whole',
-    960 => 'half',
-    480 => 'quarter',
-    240 => 'eighth',
-    120 => 'sixteenth',
-    60 => '32nd',
-    _ => 'short',
+    >= 1920 => '全音符',
+    960 => '二分音符',
+    480 => '四分音符',
+    240 => '八分音符',
+    120 => '十六分音符',
+    60 => '三十二分音符',
+    _ => '短音符',
   };
 
   /// Screen-reader description of a notehead.
   String describe(NoteGlyph g) {
     final n = g.note;
     final hand = switch (n.hand) {
-      Hand.right => ', right hand',
-      Hand.left => ', left hand',
+      Hand.right => '，右手',
+      Hand.left => '，左手',
       Hand.unassigned => '',
     };
-    final dotted = g.dots > 0 ? 'dotted ' : '';
+    final dotted = g.dots > 0 ? '附点' : '';
     final num = measures[g.measure].measure?.number ?? '${g.measure + 1}';
-    final tie = n.tieStart ? ', tied to next' : '';
-    return '${g.spelling.spoken}, $dotted${valueName(g.base)} note$hand$tie, measure $num';
+    final tie = n.tieStart ? '，连到下一个音' : '';
+    return '${g.spelling.spoken}，$dotted${valueName(g.base)}$hand$tie，第 $num 小节';
   }
 }
 
@@ -919,7 +932,7 @@ class _StaffViewState extends State<StaffView> {
                 top: 4,
                 right: 8,
                 child: Semantics(
-                  label: 'Display transposed ${t > 0 ? 'up' : 'down'} ${t.abs()} semitones',
+                  label: '显示移调：${t > 0 ? '升高' : '降低'} ${t.abs()} 个半音',
                   excludeSemantics: true,
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
@@ -928,7 +941,7 @@ class _StaffViewState extends State<StaffView> {
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: Text(
-                      'Transposed ${t > 0 ? '+' : '−'}${t.abs()}',
+                      '移调 ${t > 0 ? '+' : '−'}${t.abs()}',
                       style: theme.textTheme.labelMedium?.copyWith(color: theme.colorScheme.onSecondaryContainer),
                     ),
                   ),
@@ -1293,7 +1306,7 @@ class _StaffPainter extends CustomPainter {
     // Hand letter only when it differs from what the staff implies (R on treble, L on bass).
     final implied = g.staff == 1 ? Hand.right : Hand.left;
     if (g.note.hand != Hand.unassigned && g.note.hand != implied) {
-      final label = g.note.hand == Hand.right ? 'R' : 'L';
+      final label = g.note.hand == Hand.right ? '右' : '左';
       _drawText(
         canvas,
         label,
@@ -1413,7 +1426,7 @@ class _StaffPainter extends CustomPainter {
 
   void _laneLabel(Canvas canvas, double x) {
     final l = layout;
-    final tp = _text('Pedal', _ts(0.95 * s, palette.ink.withValues(alpha: 0.6), weight: FontWeight.w600));
+    final tp = _text('踏板', _ts(0.95 * s, palette.ink.withValues(alpha: 0.6), weight: FontWeight.w600));
     tp.paint(canvas, Offset(x + 1.6 * s, l.pedalTop - 1.6 * s));
   }
 
@@ -1627,13 +1640,13 @@ class _StaffPainter extends CustomPainter {
       final b = l.measures[i];
       final m = b.measure;
       if (m == null) continue;
-      final review = showConfidence && b.uncertain ? ', needs review' : (m.verified ? ', verified' : '');
+      final review = showConfidence && b.uncertain ? '，需要核对' : (m.verified ? '，已核对' : '');
       out.add(
         CustomPainterSemantics(
           key: ValueKey('m$i'),
           rect: l.headerRect(b),
           properties: SemanticsProperties(
-            label: 'Measure ${m.number}, ${m.time.label}, ${m.key.label}$review',
+            label: '第 ${m.number} 小节，${m.time.label}，${m.key.label}$review',
             button: onMeasureTap != null,
             selected: i == selectedMeasure,
             textDirection: TextDirection.ltr,
@@ -1644,16 +1657,16 @@ class _StaffPainter extends CustomPainter {
       for (final g in b.notes) {
         final o = outcomes?[g.id];
         final status = [
-          if (showConfidence && g.uncertain) 'uncertain',
-          if (showConfidence && omr && g.note.verified) 'verified',
-          if (o != null && o != NoteOutcome.pending) o.name,
-        ].join(', ');
+          if (showConfidence && g.uncertain) '不确定',
+          if (showConfidence && omr && g.note.verified) '已核对',
+          if (o != null && o != NoteOutcome.pending) _outcomeName(o),
+        ].join('，');
         out.add(
           CustomPainterSemantics(
             key: ValueKey('n${g.id}'),
             rect: Rect.fromCenter(center: Offset(g.x, g.y), width: math.max(l.headW, 24), height: math.max(s, 24)),
             properties: SemanticsProperties(
-              label: '${l.describe(g)}${status.isEmpty ? '' : ', $status'}',
+              label: '${l.describe(g)}${status.isEmpty ? '' : '，$status'}',
               button: onNoteTap != null,
               selected: g.id == selectedNoteId,
               textDirection: TextDirection.ltr,
@@ -1671,7 +1684,7 @@ class _StaffPainter extends CustomPainter {
           key: ValueKey('p${g.id}'),
           rect: g.rect,
           properties: SemanticsProperties(
-            label: 'Pedal ${g.down ? 'down' : 'up'}${showConfidence && g.uncertain ? ', unverified' : ''}',
+            label: '踏板${g.down ? '踩下' : '抬起'}${showConfidence && g.uncertain ? '，未核对' : ''}',
             button: onPedalTap != null,
             selected: g.id == selectedPedalId,
             textDirection: TextDirection.ltr,

@@ -35,27 +35,27 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     final pages = [
       _Page(
         icon: Icons.library_music_outlined,
-        title: 'Practice the music you already have',
-        body: 'Import your own sheet music — PDF, photos, MusicXML or MIDI. Stavelight turns it into notes you can check, '
-            'then listens while you play and shows what went well.',
+        title: '练习你已经拥有的乐谱',
+        body: '导入你自己的乐谱——PDF、照片、MusicXML 或 MIDI。Stavelight 会把它转换成可核对的音符，'
+            '然后在你弹奏时聆听，并展示哪些地方弹得好。',
       ),
       _Page(
         icon: Icons.fact_check_outlined,
-        title: 'You stay in control of the score',
-        body: 'Notes read from scans are a draft. Anything uncertain is marked so you can fix it before practicing. '
-            'Nothing is uploaded: files, recognition and history stay on this device.',
+        title: '乐谱由你掌控',
+        body: '从扫描件读取的音符只是草稿。任何不确定的地方都会被标记出来，方便你在练习前修正。'
+            '所有内容都不会上传：文件、识别结果和练习记录都保存在本机。',
       ),
       _Page(
         icon: Icons.piano,
-        title: 'How will you play?',
-        body: 'A MIDI keyboard (USB or Bluetooth) gives the most precise feedback. The microphone works with an acoustic piano, one note at a time. '
-            'A quick calibration makes sure the right octave is detected.',
+        title: '你打算怎样弹奏？',
+        body: 'MIDI 键盘（USB 或蓝牙）能提供最精确的反馈。麦克风适用于原声钢琴，一次识别一个音符。'
+            '快速校准可以确保识别到正确的八度。',
         extra: Column(children: [
-          FilledButton.icon(onPressed: () => _done(calibrate: InputKind.midi), icon: const Icon(Icons.cable), label: const Text('Set up a MIDI keyboard')),
+          FilledButton.icon(onPressed: () => _done(calibrate: InputKind.midi), icon: const Icon(Icons.cable), label: const Text('设置 MIDI 键盘')),
           const SizedBox(height: 10),
-          OutlinedButton.icon(onPressed: () => _done(calibrate: InputKind.mic), icon: const Icon(Icons.mic_none), label: const Text('Use the microphone')),
+          OutlinedButton.icon(onPressed: () => _done(calibrate: InputKind.mic), icon: const Icon(Icons.mic_none), label: const Text('使用麦克风')),
           const SizedBox(height: 10),
-          TextButton(onPressed: () => _done(), child: const Text('Decide later')),
+          TextButton(onPressed: () => _done(), child: const Text('稍后再决定')),
         ]),
       ),
     ];
@@ -64,7 +64,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         child: Column(children: [
           Align(
             alignment: Alignment.centerRight,
-            child: TextButton(onPressed: () => _done(), child: const Text('Skip')),
+            child: TextButton(onPressed: () => _done(), child: const Text('跳过')),
           ),
           Expanded(
             child: PageView(
@@ -91,7 +91,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               if (_page < pages.length - 1)
                 FilledButton(
                   onPressed: () => _pc.nextPage(duration: const Duration(milliseconds: 300), curve: Curves.easeOut),
-                  child: Text('Next', style: t.labelLarge?.copyWith(color: Theme.of(context).colorScheme.onPrimary)),
+                  child: Text('下一步', style: t.labelLarge?.copyWith(color: Theme.of(context).colorScheme.onPrimary)),
                 ),
             ]),
           ),

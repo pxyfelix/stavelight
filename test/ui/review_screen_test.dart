@@ -71,24 +71,24 @@ void main() {
     final id = await addPiece(tester, score);
     await pumpScreen(tester, id);
     expect(find.byType(StaffView), findsOneWidget);
-    expect(find.text('Imported from MusicXML'), findsOneWidget);
+    expect(find.text('从 MusicXML 导入'), findsOneWidget);
 
     final g = StaffLayout(score).byId['n1']!;
     await tester.tapAt(tester.getTopLeft(find.byType(StaffView)) + Offset(g.x, g.y));
     await tester.pump();
     expect(find.text('C5'), findsOneWidget);
 
-    await tester.ensureVisible(find.byTooltip('Octave up'));
-    await tester.tap(find.byTooltip('Octave up'));
+    await tester.ensureVisible(find.byTooltip('升高八度'));
+    await tester.tap(find.byTooltip('升高八度'));
     await tester.pump();
     expect(find.text('C6'), findsOneWidget);
     expect(find.text('C5'), findsNothing);
 
-    await tester.tap(find.byTooltip('Undo'));
+    await tester.tap(find.byTooltip('撤销'));
     await tester.pump();
     expect(find.text('C5'), findsOneWidget);
 
-    await tester.tap(find.byTooltip('Redo'));
+    await tester.tap(find.byTooltip('重做'));
     await tester.pump();
     expect(find.text('C6'), findsOneWidget);
 
@@ -103,21 +103,21 @@ void main() {
     final id = await addPiece(tester, _score(conf: 0.4));
     var opened = 0;
     await pumpScreen(tester, id, onPractice: () => opened++);
-    expect(find.textContaining('1 item needs review'), findsOneWidget);
+    expect(find.text('从 MusicXML 导入——有 1 项需要核对'), findsOneWidget);
 
-    await tester.tap(find.text('Practice'));
+    await tester.tap(find.text('开始练习'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('1 item hasn’t been checked yet'), findsOneWidget);
-    await tester.tap(find.text('Review now'));
+    expect(find.textContaining('还有 1 项尚未核对'), findsOneWidget);
+    await tester.tap(find.text('立即核对'));
     await tester.pumpAndSettle();
     expect(opened, 0);
     expect(find.text('E5'), findsOneWidget, reason: 'Review now jumps to the uncertain note');
 
-    await tester.ensureVisible(find.text('Mark as checked'));
-    await tester.tap(find.text('Mark as checked'));
+    await tester.ensureVisible(find.text('标记为已核对'));
+    await tester.tap(find.text('标记为已核对'));
     await tester.pump();
-    expect(find.text('Imported from MusicXML'), findsOneWidget);
-    await tester.tap(find.text('Practice'));
+    expect(find.text('从 MusicXML 导入'), findsOneWidget);
+    await tester.tap(find.text('开始练习'));
     // Practice waits for the autosave (real file IO) before opening.
     for (var i = 0; i < 50 && opened == 0; i++) {
       await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 10)));
@@ -130,7 +130,7 @@ void main() {
   testWidgets('missing piece shows an error', (tester) async {
     await addPiece(tester, _score());
     await pumpScreen(tester, 'does-not-exist');
-    expect(find.textContaining('could not be found'), findsOneWidget);
+    expect(find.textContaining('未找到这份乐谱'), findsOneWidget);
     await disposeAndFlush(tester);
   });
 
@@ -139,15 +139,15 @@ void main() {
       Measure(index: 0, startTick: 0, lengthTicks: 1920, number: '1', time: const TimeSignature(4, 4), key: const KeySignature(0)),
     ]));
     await pumpScreen(tester, id);
-    expect(find.textContaining('No notes yet'), findsWidgets);
+    expect(find.textContaining('还没有音符'), findsWidgets);
     final l = StaffLayout(Score(title: 'Blank', origin: ScoreOrigin.manual, measures: [
       Measure(index: 0, startTick: 0, lengthTicks: 1920, number: '1', time: const TimeSignature(4, 4), key: const KeySignature(0)),
     ]));
     await tester.tapAt(tester.getTopLeft(find.byType(StaffView)) + Offset(l.measures[0].x + 30, 10));
     await tester.pump();
-    expect(find.text('Measure 1'), findsOneWidget);
-    await tester.ensureVisible(find.byTooltip('Add a right-hand note'));
-    await tester.tap(find.byTooltip('Add a right-hand note'));
+    expect(find.text('第 1 小节'), findsOneWidget);
+    await tester.ensureVisible(find.byTooltip('添加右手音符'));
+    await tester.tap(find.byTooltip('添加右手音符'));
     await tester.pump();
     expect(find.text('C5'), findsOneWidget);
     await disposeAndFlush(tester);

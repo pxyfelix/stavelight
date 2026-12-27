@@ -18,7 +18,7 @@ import '../theme.dart';
 import '../widgets/common.dart';
 
 const _eighth = kPpq ~/ 2;
-const _durations = <(String, int)>[('Whole', 1920), ('Half', 960), ('Quarter', 480), ('Eighth', 240), ('16th', 120)];
+const _durations = <(String, int)>[('全音符', 1920), ('二分音符', 960), ('四分音符', 480), ('八分音符', 240), ('十六分音符', 120)];
 
 /// Score review & correction editor: check recognized/imported notes, fix them, autosave.
 class ReviewScreen extends StatefulWidget {
@@ -93,7 +93,7 @@ class _ReviewScreenState extends State<ReviewScreen> with TickerProviderStateMix
       if (score == null) {
         setState(() {
           _loading = false;
-          _error = 'This score could not be found. It may have been deleted.';
+          _error = '未找到这份乐谱。它可能已被删除。';
         });
         return;
       }
@@ -113,7 +113,7 @@ class _ReviewScreenState extends State<ReviewScreen> with TickerProviderStateMix
       if (!mounted) return;
       setState(() {
         _loading = false;
-        _error = 'This score couldn’t be opened ($e).';
+        _error = '无法打开这份乐谱（$e）。';
       });
     }
   }
@@ -241,7 +241,7 @@ class _ReviewScreenState extends State<ReviewScreen> with TickerProviderStateMix
       return;
     }
     if (_score.notes.isEmpty) {
-      _snack('Nothing to play yet — add some notes first.');
+      _snack('还没有可播放的音符——请先添加一些音符。');
       return;
     }
     try {
@@ -261,7 +261,7 @@ class _ReviewScreenState extends State<ReviewScreen> with TickerProviderStateMix
       _timeline = tl;
       _cursorTick = tl.tempoMap.tickAt(engine.position);
     });
-    if (!_app.audio.available) _snack('Sound output isn’t available — showing the playback cursor only.');
+    if (!_app.audio.available) _snack('音频输出不可用——只显示播放光标。');
   }
 
   void _onTick(Duration elapsed) {
@@ -306,12 +306,11 @@ class _ReviewScreenState extends State<ReviewScreen> with TickerProviderStateMix
       final go = await showDialog<bool>(
         context: context,
         builder: (c) => AlertDialog(
-          title: const Text('Some items are unchecked'),
-          content: Text('$n ${n == 1 ? 'item hasn’t' : 'items haven’t'} been checked yet. '
-              'Feedback for those notes may be wrong.'),
+          title: Text('还有 $n 项未核对'),
+          content: Text('还有 $n 项尚未核对。这些音符的反馈可能有误。'),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Review now')),
-            FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Practice anyway')),
+            TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('立即核对')),
+            FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('仍然练习')),
           ],
         ),
       );
@@ -341,17 +340,17 @@ class _ReviewScreenState extends State<ReviewScreen> with TickerProviderStateMix
     final ok = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
-        title: const Text('Title and composer'),
+        title: const Text('标题与作曲者'),
         content: SingleChildScrollView(
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            TextField(controller: title, autofocus: true, decoration: const InputDecoration(labelText: 'Title')),
+            TextField(controller: title, autofocus: true, decoration: const InputDecoration(labelText: '标题')),
             const SizedBox(height: 12),
-            TextField(controller: composer, decoration: const InputDecoration(labelText: 'Composer (optional)')),
+            TextField(controller: composer, decoration: const InputDecoration(labelText: '作曲者（可选）')),
           ]),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Save')),
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('取消')),
+          FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('保存')),
         ],
       ),
     );
@@ -368,20 +367,20 @@ class _ReviewScreenState extends State<ReviewScreen> with TickerProviderStateMix
     final ok = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
-        title: const Text('Mark everything as reviewed?'),
-        content: const Text('This tells Stavelight you have checked every note and measure against the original. '
-            'Uncertainty markers are cleared and practice feedback will treat the score as correct.\n\n'
-            'Pedal marks are not included — check those one by one.'),
+        title: const Text('将所有内容标记为已核对？'),
+        content: const Text('这表示你已对照原始乐谱检查过每个音符和小节。'
+            '不确定标记将被清除，练习反馈会把这份乐谱视为正确。\n\n'
+            '踏板标记不包含在内——请逐一核对。'),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Mark reviewed')),
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('取消')),
+          FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('标记为已核对')),
         ],
       ),
     );
     if (ok == true && mounted) {
       _edit((e) => e.verifyAll());
       final left = _score.uncertainCount;
-      _snack(left == 0 ? 'Marked as reviewed.' : 'Marked as reviewed. $left pedal ${left == 1 ? 'mark' : 'marks'} still unchecked.');
+      _snack(left == 0 ? '已标记为已核对。' : '已标记为已核对。还有 $left 个踏板标记未核对。');
     }
   }
 
@@ -390,16 +389,16 @@ class _ReviewScreenState extends State<ReviewScreen> with TickerProviderStateMix
     var bpm = s.tempos.isEmpty ? 100.0 : s.tempoMap.bpmAt(0);
     var range = (s.rangeLow, s.rangeHigh);
     var original = _showOriginal;
-    const ranges = [('88 keys', 21, 108), ('76 keys', 28, 103), ('61 keys', 36, 96), ('49 keys', 36, 84)];
+    const ranges = [('88 键', 21, 108), ('76 键', 28, 103), ('61 键', 36, 96), ('49 键', 36, 84)];
     final ok = await showDialog<bool>(
       context: context,
       builder: (c) => StatefulBuilder(
         builder: (c, set) => AlertDialog(
-          title: const Text('Score settings'),
+          title: const Text('乐谱设置'),
           content: SingleChildScrollView(
             child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(children: [
-                Expanded(child: Text('Starting tempo: ${bpm.round()} BPM')),
+                Expanded(child: Text('起始速度：${bpm.round()} BPM')),
                 const HelpButton('tempo'),
               ]),
               Slider(
@@ -408,11 +407,11 @@ class _ReviewScreenState extends State<ReviewScreen> with TickerProviderStateMix
                 max: 300,
                 divisions: 280,
                 label: '${bpm.round()}',
-                semanticFormatterCallback: (v) => '${v.round()} beats per minute',
+                semanticFormatterCallback: (v) => '${v.round()} 拍/分钟',
                 onChanged: (v) => set(() => bpm = v.roundToDouble()),
               ),
               const SizedBox(height: 8),
-              const Text('Instrument range'),
+              const Text('乐器音域'),
               const SizedBox(height: 6),
               Wrap(spacing: 8, runSpacing: 4, children: [
                 for (final r in ranges)
@@ -425,15 +424,15 @@ class _ReviewScreenState extends State<ReviewScreen> with TickerProviderStateMix
               if (s.origin == ScoreOrigin.omr && _pages.isNotEmpty)
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
-                  title: const Text('Show original pages'),
+                  title: const Text('显示原始页面'),
                   value: original,
                   onChanged: (v) => set(() => original = v),
                 ),
             ]),
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
-            FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Apply')),
+            TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('取消')),
+            FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('应用')),
           ],
         ),
       ),
@@ -451,12 +450,12 @@ class _ReviewScreenState extends State<ReviewScreen> with TickerProviderStateMix
       context: context,
       builder: (c) => StatefulBuilder(
         builder: (c, set) => AlertDialog(
-          title: const Row(children: [Expanded(child: Text('Time signature')), HelpButton('timesig')]),
+          title: const Row(children: [Expanded(child: Text('拍号')), HelpButton('timesig')]),
           content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('Applies from this measure onwards.', style: Theme.of(c).textTheme.bodySmall),
+            Text('从本小节起生效。', style: Theme.of(c).textTheme.bodySmall),
             const SizedBox(height: 12),
             Row(children: [
-              const Expanded(child: Text('Beats per measure')),
+              const Expanded(child: Text('每小节拍数')),
               DropdownButton<int>(
                 value: beats.clamp(1, 12),
                 items: [for (var b = 1; b <= 12; b++) DropdownMenuItem(value: b, child: Text('$b'))],
@@ -464,13 +463,13 @@ class _ReviewScreenState extends State<ReviewScreen> with TickerProviderStateMix
               ),
             ]),
             const SizedBox(height: 8),
-            const Text('Beat unit'),
+            const Text('每拍音符'),
             const SizedBox(height: 6),
             SegmentedButton<int>(
               segments: const [
-                ButtonSegment(value: 2, label: Text('2 · half')),
-                ButtonSegment(value: 4, label: Text('4 · quarter')),
-                ButtonSegment(value: 8, label: Text('8 · eighth')),
+                ButtonSegment(value: 2, label: Text('2 · 二分音符')),
+                ButtonSegment(value: 4, label: Text('4 · 四分音符')),
+                ButtonSegment(value: 8, label: Text('8 · 八分音符')),
               ],
               selected: {type},
               emptySelectionAllowed: true,
@@ -478,8 +477,8 @@ class _ReviewScreenState extends State<ReviewScreen> with TickerProviderStateMix
             ),
           ]),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
-            FilledButton(onPressed: () => Navigator.pop(c, true), child: Text('Set $beats/$type')),
+            TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('取消')),
+            FilledButton(onPressed: () => Navigator.pop(c, true), child: Text('设为 $beats/$type')),
           ],
         ),
       ),
@@ -492,7 +491,7 @@ class _ReviewScreenState extends State<ReviewScreen> with TickerProviderStateMix
     final picked = await showDialog<int>(
       context: context,
       builder: (c) => AlertDialog(
-        title: const Row(children: [Expanded(child: Text('Key signature')), HelpButton('keysig')]),
+        title: const Row(children: [Expanded(child: Text('调号')), HelpButton('keysig')]),
         contentPadding: const EdgeInsets.symmetric(vertical: 8),
         content: SizedBox(
           width: 360,
@@ -501,13 +500,13 @@ class _ReviewScreenState extends State<ReviewScreen> with TickerProviderStateMix
               ListTile(
                 selected: f == cur.fifths,
                 title: Text(KeySignature(f, minor: cur.minor).label),
-                subtitle: Text(f == 0 ? 'No sharps or flats' : '${f.abs()} ${f > 0 ? 'sharp' : 'flat'}${f.abs() == 1 ? '' : 's'}'),
+                subtitle: Text(f == 0 ? '无升降号' : '${f.abs()} 个${f > 0 ? '升号' : '降号'}'),
                 trailing: f == cur.fifths ? const Icon(Icons.check) : null,
                 onTap: () => Navigator.pop(c, f),
               ),
           ]),
         ),
-        actions: [TextButton(onPressed: () => Navigator.pop(c), child: const Text('Cancel'))],
+        actions: [TextButton(onPressed: () => Navigator.pop(c), child: const Text('取消'))],
       ),
     );
     if (picked != null && picked != cur.fifths && mounted) {
@@ -557,16 +556,16 @@ class _ReviewScreenState extends State<ReviewScreen> with TickerProviderStateMix
     }
     if (_error != null || _editor == null) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Review')),
+        appBar: AppBar(title: const Text('核对')),
         body: Center(
           child: Padding(
             padding: const EdgeInsets.all(24),
             child: Column(mainAxisSize: MainAxisSize.min, children: [
               const Icon(Icons.error_outline, size: 48, color: SlColors.bad),
               const SizedBox(height: 12),
-              Text(_error ?? 'Something went wrong.', textAlign: TextAlign.center),
+              Text(_error ?? '出了点问题。', textAlign: TextAlign.center),
               const SizedBox(height: 16),
-              FilledButton(onPressed: () => Navigator.maybePop(context), child: const Text('Go back')),
+              FilledButton(onPressed: () => Navigator.maybePop(context), child: const Text('返回')),
             ]),
           ),
         ),
@@ -614,10 +613,10 @@ class _ReviewScreenState extends State<ReviewScreen> with TickerProviderStateMix
     return AppBar(
       titleSpacing: 0,
       title: Tooltip(
-        message: 'Rename',
+        message: '重命名',
         child: Semantics(
           button: true,
-          hint: 'Rename',
+          hint: '重命名',
           child: InkWell(
             onTap: _rename,
             borderRadius: BorderRadius.circular(8),
@@ -636,15 +635,15 @@ class _ReviewScreenState extends State<ReviewScreen> with TickerProviderStateMix
         ),
       ),
       actions: [
-        IconButton(tooltip: 'Undo', icon: const Icon(Icons.undo), onPressed: ed.canUndo ? ed.undo : null),
-        IconButton(tooltip: 'Redo', icon: const Icon(Icons.redo), onPressed: ed.canRedo ? ed.redo : null),
+        IconButton(tooltip: '撤销', icon: const Icon(Icons.undo), onPressed: ed.canUndo ? ed.undo : null),
+        IconButton(tooltip: '重做', icon: const Icon(Icons.redo), onPressed: ed.canRedo ? ed.redo : null),
         IconButton(
-          tooltip: _engine != null ? 'Stop preview' : 'Play preview',
+          tooltip: _engine != null ? '停止预览' : '播放预览',
           icon: Icon(_engine != null ? Icons.stop_circle_outlined : Icons.play_circle_outline),
           onPressed: _togglePreview,
         ),
         PopupMenuButton<String>(
-          tooltip: 'More',
+          tooltip: '更多',
           onSelected: (v) => switch (v) {
             'verify' => _confirmVerifyAll(),
             'settings' => _settings(),
@@ -652,9 +651,9 @@ class _ReviewScreenState extends State<ReviewScreen> with TickerProviderStateMix
             _ => null,
           },
           itemBuilder: (c) => const [
-            PopupMenuItem(value: 'verify', child: ListTile(leading: Icon(Icons.done_all), title: Text('Mark everything as reviewed'))),
-            PopupMenuItem(value: 'append', child: ListTile(leading: Icon(Icons.add_box_outlined), title: Text('Add measure at end'))),
-            PopupMenuItem(value: 'settings', child: ListTile(leading: Icon(Icons.tune), title: Text('Score settings'))),
+            PopupMenuItem(value: 'verify', child: ListTile(leading: Icon(Icons.done_all), title: Text('将所有内容标记为已核对'))),
+            PopupMenuItem(value: 'append', child: ListTile(leading: Icon(Icons.add_box_outlined), title: Text('在末尾添加小节'))),
+            PopupMenuItem(value: 'settings', child: ListTile(leading: Icon(Icons.tune), title: Text('乐谱设置'))),
           ],
         ),
       ],
@@ -664,20 +663,20 @@ class _ReviewScreenState extends State<ReviewScreen> with TickerProviderStateMix
   (IconData, Color, String) _status() {
     final s = _score;
     final n = s.uncertainCount;
-    final need = n == 1 ? '1 item needs review' : '$n items need review';
+    final need = '有 $n 项需要核对';
     if (s.review == ReviewState.verified) {
       return n == 0
-          ? (Icons.verified, SlColors.good, 'Verified')
-          : (Icons.verified_outlined, SlColors.warn, 'Reviewed — $n ${n == 1 ? 'item' : 'items'} still unchecked');
+          ? (Icons.verified, SlColors.good, '已核对')
+          : (Icons.verified_outlined, SlColors.warn, '已核对——还有 $n 项未检查');
     }
     final source = switch (s.origin) {
-      ScoreOrigin.omr => 'Recognized from scan',
-      ScoreOrigin.midi => 'Imported from MIDI',
-      ScoreOrigin.musicxml => 'Imported from MusicXML',
-      ScoreOrigin.manual => 'Entered by hand',
+      ScoreOrigin.omr => '从扫描件识别',
+      ScoreOrigin.midi => '从 MIDI 导入',
+      ScoreOrigin.musicxml => '从 MusicXML 导入',
+      ScoreOrigin.manual => '手动录入',
     };
-    if (n > 0) return (Icons.help_outline, SlColors.warn, '$source — $need');
-    if (s.origin == ScoreOrigin.omr) return (Icons.document_scanner_outlined, SlColors.seed, '$source — please check it against the original');
+    if (n > 0) return (Icons.help_outline, SlColors.warn, '$source——$need');
+    if (s.origin == ScoreOrigin.omr) return (Icons.document_scanner_outlined, SlColors.seed, '$source——请对照原始乐谱检查');
     return (Icons.check_circle_outline, SlColors.seed, source);
   }
 
@@ -695,7 +694,7 @@ class _ReviewScreenState extends State<ReviewScreen> with TickerProviderStateMix
           Expanded(child: Text(text, style: theme.textTheme.titleSmall)),
           if (s.issues.isNotEmpty)
             IconButton(
-              tooltip: _issuesOpen ? 'Hide import notes' : 'Show ${s.issues.length} import ${s.issues.length == 1 ? 'note' : 'notes'}',
+              tooltip: _issuesOpen ? '隐藏导入提示' : '显示 ${s.issues.length} 条导入提示',
               onPressed: () => setState(() => _issuesOpen = !_issuesOpen),
               icon: Badge(
                 label: Text('${s.issues.length}'),
@@ -712,12 +711,12 @@ class _ReviewScreenState extends State<ReviewScreen> with TickerProviderStateMix
                 style: OutlinedButton.styleFrom(minimumSize: const Size(48, 44), padding: const EdgeInsets.symmetric(horizontal: 14)),
                 onPressed: _nextUncertain,
                 icon: const Icon(Icons.skip_next),
-                label: const Text('Next uncertain'),
+                label: const Text('下一个未核对项'),
               ),
             if (s.origin == ScoreOrigin.omr && _pages.isNotEmpty)
               FilterChip(
                 avatar: const Icon(Icons.image_outlined, size: 18),
-                label: const Text('Show original'),
+                label: const Text('显示原图'),
                 selected: _showOriginal,
                 onSelected: (v) => setState(() => _showOriginal = v),
               ),
@@ -726,7 +725,7 @@ class _ReviewScreenState extends State<ReviewScreen> with TickerProviderStateMix
                 style: FilledButton.styleFrom(minimumSize: const Size(48, 44), padding: const EdgeInsets.symmetric(horizontal: 16)),
                 onPressed: _practice,
                 icon: const Icon(Icons.piano),
-                label: const Text('Practice'),
+                label: const Text('开始练习'),
               ),
           ]),
         ),
@@ -741,7 +740,7 @@ class _ReviewScreenState extends State<ReviewScreen> with TickerProviderStateMix
               ),
               title: Text(issue.message),
               subtitle: issue.measureIndex != null && issue.measureIndex! < s.measures.length
-                  ? Text('Measure ${s.measures[issue.measureIndex!].number} — tap to show')
+                  ? Text('第 ${s.measures[issue.measureIndex!].number} 小节——点击显示')
                   : null,
               onTap: issue.measureIndex != null && issue.measureIndex! < s.measures.length
                   ? () => _selectMeasure(issue.measureIndex!)
@@ -770,8 +769,8 @@ class _ReviewScreenState extends State<ReviewScreen> with TickerProviderStateMix
       Padding(
         padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
         child: InfoBanner(s.measures.isEmpty
-            ? 'No measures yet — use “Add measure at end” in the menu.'
-            : 'No notes yet — select a measure and tap Add note.'),
+            ? '还没有小节——请使用菜单中的“在末尾添加小节”。'
+            : '还没有音符——请选择一个小节并点击“添加音符”。'),
       ),
       Expanded(child: view),
     ]);
@@ -783,7 +782,7 @@ class _ReviewScreenState extends State<ReviewScreen> with TickerProviderStateMix
     final page = (m?.page ?? 0).clamp(0, _pages.length - 1);
     final file = _pages[page];
     final theme = Theme.of(context);
-    Widget image = Image.file(file, errorBuilder: (c, e, st) => const Center(child: Text('Page image unavailable')));
+    Widget image = Image.file(file, errorBuilder: (c, e, st) => const Center(child: Text('页面图片不可用')));
     String caption;
     if (m != null && m.x0 != null && m.x1 != null && m.y0 != null && m.y1 != null) {
       final x0 = (m.x0! - 0.01).clamp(0.0, 1.0), x1 = (m.x1! + 0.01).clamp(0.0, 1.0);
@@ -791,7 +790,7 @@ class _ReviewScreenState extends State<ReviewScreen> with TickerProviderStateMix
       final wf = (x1 - x0).clamp(0.02, 1.0), hf = (y1 - y0).clamp(0.02, 1.0);
       double align(double start, double f) => f >= 1 ? 0 : (2 * start / (1 - f) - 1).clamp(-1.0, 1.0);
       image = ClipRect(child: Align(alignment: Alignment(align(x0, wf), align(y0, hf)), widthFactor: wf, heightFactor: hf, child: image));
-      caption = 'Measure ${m.number} on page ${page + 1}';
+      caption = '第 ${m.number} 小节（第 ${page + 1} 页）';
     } else {
       image = Stack(children: [
         image,
@@ -799,13 +798,13 @@ class _ReviewScreenState extends State<ReviewScreen> with TickerProviderStateMix
           Positioned.fill(child: CustomPaint(painter: _RegionOutline(m.x0!, m.x1!, m.y0 ?? 0, m.y1 ?? 1))),
       ]);
       caption = m == null
-          ? 'Page ${page + 1} — select a measure to find it'
+          ? '第 ${page + 1} 页——请选择一个小节以定位'
           : m.x0 != null && m.x1 != null
-              ? 'Measure ${m.number} is in the highlighted area of page ${page + 1}'
-              : 'Page ${page + 1} — position of measure ${m.number} not recorded';
+              ? '第 ${m.number} 小节位于第 ${page + 1} 页的高亮区域'
+              : '第 ${page + 1} 页——未记录第 ${m.number} 小节的位置';
     }
     return Semantics(
-      label: 'Original scan. $caption',
+      label: '原始扫描件。$caption',
       image: true,
       child: Container(
         color: theme.colorScheme.surfaceContainerHighest,
@@ -844,15 +843,15 @@ class _ReviewScreenState extends State<ReviewScreen> with TickerProviderStateMix
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Text(
         s.notes.isEmpty
-            ? 'No notes yet — select a measure and tap Add note.'
-            : 'Tap a note, a measure number or a pedal mark to check or correct it.',
+            ? '还没有音符——请选择一个小节并点击“添加音符”。'
+            : '点击音符、小节编号或踏板标记即可核对或修改。',
         style: theme.textTheme.bodyLarge,
       ),
       const SizedBox(height: 10),
       Wrap(spacing: 8, runSpacing: 8, children: [
         if (s.uncertainCount > 0)
-          FilledButton.tonalIcon(onPressed: _nextUncertain, icon: const Icon(Icons.skip_next), label: const Text('Go to first uncertain')),
-        OutlinedButton.icon(onPressed: _appendMeasure, icon: const Icon(Icons.add_box_outlined), label: const Text('Add measure at end')),
+          FilledButton.tonalIcon(onPressed: _nextUncertain, icon: const Icon(Icons.skip_next), label: const Text('跳到第一个未核对项')),
+        OutlinedButton.icon(onPressed: _appendMeasure, icon: const Icon(Icons.add_box_outlined), label: const Text('在末尾添加小节')),
       ]),
     ]);
   }
@@ -882,7 +881,7 @@ class _ReviewScreenState extends State<ReviewScreen> with TickerProviderStateMix
   String _beats(int ticks) {
     final b = ticks / kPpq;
     final txt = b == b.roundToDouble() ? b.toStringAsFixed(0) : b.toStringAsFixed(2).replaceFirst(RegExp(r'0$'), '');
-    return '$txt ${b == 1 ? 'beat' : 'beats'}';
+    return '$txt 拍';
   }
 
   Widget _notePanel(ScoreNote n) {
@@ -900,24 +899,24 @@ class _ReviewScreenState extends State<ReviewScreen> with TickerProviderStateMix
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Wrap(spacing: 10, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
         HandBadge(n.hand, size: 26),
-        Semantics(label: 'Selected note ${sp.spoken}', excludeSemantics: true, child: Text(sp.label, style: theme.textTheme.headlineSmall)),
-        if (m != null) Text('Measure ${m.number}', style: theme.textTheme.bodyMedium),
+        Semantics(label: '已选音符 ${sp.spoken}', excludeSemantics: true, child: Text(sp.label, style: theme.textTheme.headlineSmall)),
+        if (m != null) Text('第 ${m.number} 小节', style: theme.textTheme.bodyMedium),
         if (s.origin == ScoreOrigin.omr || n.verified || StaffLayout.isUncertainNote(n))
           ConfidenceChip(confidence: n.confidence, verified: n.verified),
       ]),
       if (n.flags.isNotEmpty)
         Padding(
           padding: const EdgeInsets.only(top: 6),
-          child: Text('Flagged: ${n.flags.join(', ')}', style: theme.textTheme.bodyMedium?.copyWith(color: SlColors.warn)),
+          child: Text('标记：${n.flags.join('、')}', style: theme.textTheme.bodyMedium?.copyWith(color: SlColors.warn)),
         ),
-      _group('Pitch', [
-        _tool('Semitone down', 'Semitone', () => _edit((e) => e.transposeSemitones(id, -1)), icon: Icons.arrow_downward),
-        _tool('Semitone up', 'Semitone', () => _edit((e) => e.transposeSemitones(id, 1)), icon: Icons.arrow_upward),
-        _tool('Octave down', 'Octave', n.midi - 12 >= 0 ? () => _edit((e) => e.shiftOctave(id, -1)) : null, icon: Icons.keyboard_double_arrow_down),
-        _tool('Octave up', 'Octave', n.midi + 12 <= 127 ? () => _edit((e) => e.shiftOctave(id, 1)) : null, icon: Icons.keyboard_double_arrow_up),
+      _group('音高', [
+        _tool('降低半音', '半音', () => _edit((e) => e.transposeSemitones(id, -1)), icon: Icons.arrow_downward),
+        _tool('升高半音', '半音', () => _edit((e) => e.transposeSemitones(id, 1)), icon: Icons.arrow_upward),
+        _tool('降低八度', '八度', n.midi - 12 >= 0 ? () => _edit((e) => e.shiftOctave(id, -1)) : null, icon: Icons.keyboard_double_arrow_down),
+        _tool('升高八度', '八度', n.midi + 12 <= 127 ? () => _edit((e) => e.shiftOctave(id, 1)) : null, icon: Icons.keyboard_double_arrow_up),
       ]),
-      _group('Accidental', [
-        for (final (alter, sym, name) in const [(-1, '♭', 'Flat'), (0, '♮', 'Natural'), (1, '♯', 'Sharp')])
+      _group('临时变音记号', [
+        for (final (alter, sym, name) in const [(-1, '♭', '降号'), (0, '♮', '还原号'), (1, '♯', '升号')])
           Tooltip(
             message: name,
             child: ChoiceChip(
@@ -927,7 +926,7 @@ class _ReviewScreenState extends State<ReviewScreen> with TickerProviderStateMix
             ),
           ),
       ]),
-      _group('Written length (notation)', [
+      _group('谱面时值', [
         for (final (name, ticks) in _durations)
           ChoiceChip(
             label: Text(name),
@@ -935,7 +934,7 @@ class _ReviewScreenState extends State<ReviewScreen> with TickerProviderStateMix
             onSelected: (_) => _edit((e) => e.setDuration(id, dotted ? ticks * 3 ~/ 2 : ticks, dots: dotted ? 1 : 0)),
           ),
         FilterChip(
-          label: const Text('Dotted'),
+          label: const Text('附点'),
           selected: dotted,
           onSelected: (v) => _edit((e) => e.setDuration(id, v ? base * 3 ~/ 2 : base, dots: v ? 1 : 0)),
         ),
@@ -953,16 +952,16 @@ class _ReviewScreenState extends State<ReviewScreen> with TickerProviderStateMix
             const SizedBox(width: 8),
             Expanded(
               child: Text(holdSame
-                  ? 'Key held: same as written'
-                  : 'Key held: ${_beats(hold)} ${n.tieStart ? '(through the tie)' : '(from the recording)'}'),
+                  ? '按住时长：与谱面一致'
+                  : '按住时长：${_beats(hold)} ${n.tieStart ? '（相连音延续）' : '（来自录音）'}'),
             ),
-            if (!holdSame && !n.tieStart) TextButton(onPressed: () => _edit((e) => e.setHold(id, null)), child: const Text('Match written')),
+            if (!holdSame && !n.tieStart) TextButton(onPressed: () => _edit((e) => e.setHold(id, null)), child: const Text('与谱面一致')),
           ]),
         ),
       ),
-      _group('Voice and hand', [
+      _group('声部与左右手', [
         SegmentedButton<int>(
-          segments: const [ButtonSegment(value: 1, label: Text('Voice 1')), ButtonSegment(value: 2, label: Text('Voice 2'))],
+          segments: const [ButtonSegment(value: 1, label: Text('声部 1')), ButtonSegment(value: 2, label: Text('声部 2'))],
           selected: {if (n.voice == 1 || n.voice == 2) n.voice},
           emptySelectionAllowed: true,
           showSelectedIcon: false,
@@ -972,8 +971,8 @@ class _ReviewScreenState extends State<ReviewScreen> with TickerProviderStateMix
         ),
         SegmentedButton<Hand>(
           segments: const [
-            ButtonSegment(value: Hand.right, label: Text('R'), tooltip: 'Right hand'),
-            ButtonSegment(value: Hand.left, label: Text('L'), tooltip: 'Left hand'),
+            ButtonSegment(value: Hand.right, label: Text('右'), tooltip: '右手'),
+            ButtonSegment(value: Hand.left, label: Text('左'), tooltip: '左手'),
           ],
           selected: {if (n.hand != Hand.unassigned) n.hand},
           emptySelectionAllowed: true,
@@ -982,21 +981,21 @@ class _ReviewScreenState extends State<ReviewScreen> with TickerProviderStateMix
           },
         ),
       ]),
-      _group('Position', [
-        _tool('Move earlier by an eighth', 'Earlier', n.startTick > 0 ? () => _edit((e) => e.moveNote(id, n.startTick - _eighth)) : null, icon: Icons.chevron_left),
-        _tool('Move later by an eighth', 'Later', () => _edit((e) => e.moveNote(id, n.startTick + _eighth)), icon: Icons.chevron_right),
+      _group('位置', [
+        _tool('向前移动一个八分音符', '向前', n.startTick > 0 ? () => _edit((e) => e.moveNote(id, n.startTick - _eighth)) : null, icon: Icons.chevron_left),
+        _tool('向后移动一个八分音符', '向后', () => _edit((e) => e.moveNote(id, n.startTick + _eighth)), icon: Icons.chevron_right),
       ]),
-      _group('Actions', [
+      _group('操作', [
         FilledButton.tonalIcon(
           onPressed: n.verified ? null : () => _edit((e) => e.verifyNote(id)),
           icon: Icon(n.verified ? Icons.verified : Icons.check),
-          label: Text(n.verified ? 'Checked' : 'Mark as checked'),
+          label: Text(n.verified ? '已核对' : '标记为已核对'),
         ),
-        _tool('Add a quarter note after this one', 'Add note', () => _addNote(), icon: Icons.add),
-        _tool('Add pedal down at this note', 'Pedal down', () => _addPedal(PedalType.down), icon: Icons.south),
-        _tool('Add pedal up at this note', 'Pedal up', () => _addPedal(PedalType.up), icon: Icons.north),
+        _tool('在此音符后添加一个四分音符', '添加音符', () => _addNote(), icon: Icons.add),
+        _tool('在此音符处添加踩踏板', '踏板踩下', () => _addPedal(PedalType.down), icon: Icons.south),
+        _tool('在此音符处添加抬踏板', '踏板抬起', () => _addPedal(PedalType.up), icon: Icons.north),
         Tooltip(
-          message: 'Delete note',
+          message: '删除音符',
           child: TextButton.icon(
             style: TextButton.styleFrom(foregroundColor: SlColors.bad),
             onPressed: () {
@@ -1004,7 +1003,7 @@ class _ReviewScreenState extends State<ReviewScreen> with TickerProviderStateMix
               if (mi < _score.measures.length) _selectMeasure(mi);
             },
             icon: const Icon(Icons.delete_outline),
-            label: const Text('Delete'),
+            label: const Text('删除'),
           ),
         ),
       ], trailing: const HelpButton('pedal')),
@@ -1020,45 +1019,45 @@ class _ReviewScreenState extends State<ReviewScreen> with TickerProviderStateMix
     final last = i == s.measures.length - 1;
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Wrap(spacing: 10, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
-        Text('Measure ${m.number}', style: theme.textTheme.headlineSmall),
+        Text('第 ${m.number} 小节', style: theme.textTheme.headlineSmall),
         Chip(label: Text(m.time.label), visualDensity: VisualDensity.compact),
         Chip(label: Text(m.key.label), visualDensity: VisualDensity.compact),
-        if (m.pickup) const Chip(label: Text('Pickup'), visualDensity: VisualDensity.compact),
+        if (m.pickup) const Chip(label: Text('弱起小节'), visualDensity: VisualDensity.compact),
         ConfidenceChip(confidence: m.confidence, verified: m.verified),
       ]),
       if (m.flags.isNotEmpty)
         Padding(
           padding: const EdgeInsets.only(top: 6),
-          child: Text('Flagged: ${m.flags.join(', ')}', style: theme.textTheme.bodyMedium?.copyWith(color: SlColors.warn)),
+          child: Text('标记：${m.flags.join('、')}', style: theme.textTheme.bodyMedium?.copyWith(color: SlColors.warn)),
         ),
-      _group('Check', [
+      _group('核对', [
         FilledButton.tonalIcon(
           onPressed: m.verified ? null : () => _edit((e) => e.verifyMeasure(i)),
           icon: Icon(m.verified ? Icons.verified : Icons.check),
-          label: Text(m.verified ? 'Measure checked' : 'Mark measure as checked'),
+          label: Text(m.verified ? '小节已核对' : '标记小节为已核对'),
         ),
       ]),
-      _group('Add', [
-        _tool('Add a right-hand note', 'Note (R)', () => _addNote(hand: Hand.right), icon: Icons.add),
-        _tool('Add a left-hand note', 'Note (L)', () => _addNote(hand: Hand.left), icon: Icons.add),
-        _tool('Add pedal down at the start of this measure', 'Pedal down', () => _addPedal(PedalType.down), icon: Icons.south),
-        _tool('Add pedal up at the start of this measure', 'Pedal up', () => _addPedal(PedalType.up), icon: Icons.north),
-        if (last) _tool('Add a measure after this one', 'Measure at end', _appendMeasure, icon: Icons.add_box_outlined),
+      _group('添加', [
+        _tool('添加右手音符', '音符（右）', () => _addNote(hand: Hand.right), icon: Icons.add),
+        _tool('添加左手音符', '音符（左）', () => _addNote(hand: Hand.left), icon: Icons.add),
+        _tool('在本小节开头添加踩踏板', '踏板踩下', () => _addPedal(PedalType.down), icon: Icons.south),
+        _tool('在本小节开头添加抬踏板', '踏板抬起', () => _addPedal(PedalType.up), icon: Icons.north),
+        if (last) _tool('在此小节后添加一个小节', '末尾小节', _appendMeasure, icon: Icons.add_box_outlined),
       ], trailing: const HelpButton('pedal')),
-      _group('Barline and length', [
-        _tool('Move the end barline earlier by an eighth', 'Barline', () => _edit((e) => e.adjustMeasureLength(i, -_eighth)), icon: Icons.west),
-        _tool('Move the end barline later by an eighth', 'Barline', () => _edit((e) => e.adjustMeasureLength(i, _eighth)), icon: Icons.east),
-        _tool('Split this measure in the middle', 'Split', canSplit ? () => _edit((e) => e.splitMeasure(i, mid)) : null, icon: Icons.call_split),
-        _tool('Merge with the next measure', 'Merge with next', last ? null : () => _edit((e) => e.mergeWithNext(i)), icon: Icons.merge),
+      _group('小节线与长度', [
+        _tool('将结束小节线向前移动一个八分音符', '小节线', () => _edit((e) => e.adjustMeasureLength(i, -_eighth)), icon: Icons.west),
+        _tool('将结束小节线向后移动一个八分音符', '小节线', () => _edit((e) => e.adjustMeasureLength(i, _eighth)), icon: Icons.east),
+        _tool('将本小节从中间拆分', '拆分', canSplit ? () => _edit((e) => e.splitMeasure(i, mid)) : null, icon: Icons.call_split),
+        _tool('与下一个小节合并', '与下一小节合并', last ? null : () => _edit((e) => e.mergeWithNext(i)), icon: Icons.merge),
       ]),
-      _group('From this measure on', [
-        _tool('Change time signature from here', 'Time ${m.time.label}', () => _timeSignatureDialog(i), icon: Icons.av_timer),
-        _tool('Change key signature from here', 'Key', () => _keySignatureDialog(i), icon: Icons.tag),
+      _group('从本小节起', [
+        _tool('从这里更改拍号', '拍号 ${m.time.label}', () => _timeSignatureDialog(i), icon: Icons.av_timer),
+        _tool('从这里更改调号', '调号', () => _keySignatureDialog(i), icon: Icons.tag),
       ], trailing: const HelpButton('keysig')),
-      _group('Hands for all notes in this measure', [
-        _tool('Assign every note to the right hand', 'All R', () => _edit((e) => e.setHandForMeasure(i, Hand.right))),
-        _tool('Assign every note to the left hand', 'All L', () => _edit((e) => e.setHandForMeasure(i, Hand.left))),
-        _tool('Treble staff right hand, bass staff left hand', 'By staff', () => _edit((e) {
+      _group('本小节所有音符的左右手', [
+        _tool('将所有音符分配给右手', '全部右手', () => _edit((e) => e.setHandForMeasure(i, Hand.right))),
+        _tool('将所有音符分配给左手', '全部左手', () => _edit((e) => e.setHandForMeasure(i, Hand.left))),
+        _tool('高音谱表归右手，低音谱表归左手', '按谱表', () => _edit((e) {
               e.setHandForMeasure(i, Hand.right, staff: 1);
               e.setHandForMeasure(i, Hand.left, staff: 2);
             })),
@@ -1071,41 +1070,41 @@ class _ReviewScreenState extends State<ReviewScreen> with TickerProviderStateMix
     final s = _score;
     final mi = s.measureIndexAt(p.tick);
     final source = switch (p.source) {
-      'midi' => 'From the MIDI file',
-      'musicxml' => 'From the MusicXML file',
-      'omr' => 'Recognized from scan (candidate)',
-      _ => 'Added by you',
+      'midi' => '来自 MIDI 文件',
+      'musicxml' => '来自 MusicXML 文件',
+      'omr' => '从扫描件识别（候选）',
+      _ => '由你添加',
     };
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Wrap(spacing: 10, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
-        Text(p.type == PedalType.down ? 'Pedal down' : 'Pedal up', style: theme.textTheme.headlineSmall),
-        if (mi < s.measures.length) Text('Measure ${s.measures[mi].number}', style: theme.textTheme.bodyMedium),
+        Text(p.type == PedalType.down ? '踏板踩下' : '踏板抬起', style: theme.textTheme.headlineSmall),
+        if (mi < s.measures.length) Text('第 ${s.measures[mi].number} 小节', style: theme.textTheme.bodyMedium),
         ConfidenceChip(confidence: p.confidence, verified: p.verified),
         const HelpButton('pedal'),
       ]),
       Padding(padding: const EdgeInsets.only(top: 4), child: Text(source, style: theme.textTheme.bodySmall)),
-      _group('Type', [
+      _group('类型', [
         SegmentedButton<PedalType>(
           segments: const [
-            ButtonSegment(value: PedalType.down, label: Text('Down (Ped.)')),
-            ButtonSegment(value: PedalType.up, label: Text('Up (release)')),
+            ButtonSegment(value: PedalType.down, label: Text('踩下（Ped.）')),
+            ButtonSegment(value: PedalType.up, label: Text('抬起（松开）')),
           ],
           selected: {p.type},
           onSelectionChanged: (v) => _edit((e) => e.setPedalType(p.id, v.first)),
         ),
       ]),
-      _group('Position', [
-        _tool('Move pedal earlier by an eighth', 'Earlier', p.tick > 0 ? () => _edit((e) => e.movePedal(p.id, p.tick - _eighth)) : null, icon: Icons.chevron_left),
-        _tool('Move pedal later by an eighth', 'Later', () => _edit((e) => e.movePedal(p.id, p.tick + _eighth)), icon: Icons.chevron_right),
+      _group('位置', [
+        _tool('将踏板向前移动一个八分音符', '向前', p.tick > 0 ? () => _edit((e) => e.movePedal(p.id, p.tick - _eighth)) : null, icon: Icons.chevron_left),
+        _tool('将踏板向后移动一个八分音符', '向后', () => _edit((e) => e.movePedal(p.id, p.tick + _eighth)), icon: Icons.chevron_right),
       ]),
-      _group('Actions', [
+      _group('操作', [
         FilledButton.tonalIcon(
           onPressed: p.verified ? null : () => _edit((e) => e.verifyPedal(p.id)),
           icon: Icon(p.verified ? Icons.verified : Icons.check),
-          label: Text(p.verified ? 'Checked' : 'Mark as checked'),
+          label: Text(p.verified ? '已核对' : '标记为已核对'),
         ),
         Tooltip(
-          message: 'Delete pedal mark',
+          message: '删除踏板标记',
           child: TextButton.icon(
             style: TextButton.styleFrom(foregroundColor: SlColors.bad),
             onPressed: () {
@@ -1113,7 +1112,7 @@ class _ReviewScreenState extends State<ReviewScreen> with TickerProviderStateMix
               if (mi < _score.measures.length) _selectMeasure(mi);
             },
             icon: const Icon(Icons.delete_outline),
-            label: const Text('Delete'),
+            label: const Text('删除'),
           ),
         ),
       ]),

@@ -230,7 +230,7 @@ class LibraryRepository {
     final copy = Piece.fromJson({
       ...p.toJson(),
       'id': newPid,
-      'title': '${p.title} (copy)',
+      'title': '${p.title}（副本）',
       'importedAt': now.toIso8601String(),
       'updatedAt': now.toIso8601String(),
       'favorite': false,

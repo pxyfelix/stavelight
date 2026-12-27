@@ -5,20 +5,20 @@ import '../theme.dart';
 
 /// Short contextual explanations for notation and practice controls.
 const helpTopics = <String, (String, String)>{
-  'wait': ('Wait Mode', 'The music pauses on each note or chord until you play it. If you get stuck, a Skip button appears after a few seconds so you can move on.'),
-  'follow': ('Follow Along', 'The music moves at the tempo you choose and Stavelight tells you whether each note was on time, early, late or a different pitch.'),
-  'tempo': ('Tempo', 'Practice slowly first. 100% is the tempo written in the score. Timing feedback is scaled, so playing at 60% is judged just as fairly.'),
-  'hands': ('Hands separately', 'Practice one hand while Stavelight plays the other softly (you can turn that off). Notes for the hand you are not practicing appear as outlines.'),
-  'loop': ('Section practice', 'Pick a range of measures to repeat. A short count-in plays before each repetition if enabled.'),
-  'transpose': ('Transpose', 'Shift the expected notes and playback up or down by semitones. The score itself is not changed and the current shift is always shown.'),
-  'pedal': ('Sustain pedal', 'The pedal lane shows when the sustain pedal should go down (Ped.) and come up (✱). It is separate from how long you hold each key: a note can keep sounding after you lift your finger if the pedal is down. Dashed marks are unverified.'),
-  'duration': ('Note length', 'A note’s written length (including dots and ties) tells you how long to hold the key. Long bars in the falling view show the key-hold. The faint tail after a bar is sound continuing because of the pedal — you don’t need to keep holding the key for that part.'),
-  'confidence': ('Recognized vs verified', 'Notes read from a scan or photo are “recognized”: the app is guessing. Low-confidence notes are marked with a question badge. Once you check or edit a note it becomes “verified”. Practice feedback is only as good as the score.'),
-  'mic': ('Microphone limits', 'The microphone hears one main pitch at a time. Chords, heavy pedal, room noise and very low notes make detection harder. When unsure, Stavelight says so instead of marking a mistake. A MIDI keyboard gives precise results.'),
-  'midi': ('MIDI keyboards', 'Connect a digital piano by USB (an OTG adapter on Android) or Bluetooth MIDI. MIDI reports exactly which key you pressed and released, and the sustain pedal.'),
-  'octave': ('Octave check', 'Pitch detectors sometimes hear a note one octave too high or low. Calibration lets you correct this so a right note is never judged as the wrong octave.'),
-  'keysig': ('Key signature', 'Sharps or flats at the start of each line apply to every matching note unless an accidental says otherwise.'),
-  'timesig': ('Time signature', 'The top number is beats per measure; the bottom is which note gets one beat (4 = quarter note, 8 = eighth note).'),
+  'wait': ('等待模式', '每个音符或和弦出现时，乐谱会停下来等你弹奏。如果卡住了，几秒后会出现“跳过”按钮，方便你继续往下练。'),
+  'follow': ('跟随模式', '乐谱会按你选择的速度向前推进，Stavelight 会告诉你每个音符是准时、偏早、偏晚还是弹错了音高。'),
+  'tempo': ('速度', '建议先慢练。100% 是乐谱上标注的原速。节奏反馈会按比例换算，所以用 60% 的速度弹奏，评判同样公平。'),
+  'hands': ('分手练习', '练习一只手时，Stavelight 会轻声播放另一只手（可关闭）。不练的那只手的音符会显示为空心轮廓。'),
+  'loop': ('分段练习', '选择要反复练习的小节范围。如果开启了预备拍，每次重复前都会先响一小段预备拍。'),
+  'transpose': ('移调', '把要弹的音符和播放音高整体升高或降低若干个半音。乐谱本身不会改变，当前移调量会始终显示。'),
+  'pedal': ('延音踏板', '踏板轨显示延音踏板应在何时踩下（Ped.）、何时抬起（✱）。它与手指按键的时长是分开的：只要踏板踩下，抬起手指后琴音仍会延续。虚线标记表示尚未核对。'),
+  'duration': ('音符时值', '音符在谱面上的时值（包括附点和延音线）表示需要按住琴键多久。下落视图中较长的条块表示按键时长；条块后方的淡色尾巴表示踏板带来的延音——这一段不需要继续按住琴键。'),
+  'confidence': ('已识别与已核对', '从扫描件或照片读取的音符属于“已识别”：是应用推断出来的。置信度低的音符会带问号标记。你核对或修改过的音符会变为“已核对”。练习反馈的准确度取决于乐谱本身。'),
+  'mic': ('麦克风的限制', '麦克风一次只能听出一个主要音高。和弦、大量使用踏板、环境噪音和很低的音都会增加识别难度。拿不准时，Stavelight 会直接说明，而不会判错。使用 MIDI 键盘可以获得精确反馈。'),
+  'midi': ('MIDI 键盘', '通过 USB（安卓设备可能需要 OTG 转接头）或蓝牙 MIDI 连接电钢琴。MIDI 能精确报告你按下了哪个键、何时松开，以及延音踏板的动作。'),
+  'octave': ('八度检查', '音高检测有时会把音符听高或听低一个八度。通过校准可以纠正这一点，避免把弹对的音判成弹错八度。'),
+  'keysig': ('调号', '每行开头的升号或降号适用于所有对应的音符，除非该处有临时变音记号另行标记。'),
+  'timesig': ('拍号', '上面的数字表示每小节有几拍；下面的数字表示以哪种音符为一拍（4 = 四分音符，8 = 八分音符）。'),
 };
 
 class HelpButton extends StatelessWidget {
@@ -31,7 +31,7 @@ class HelpButton extends StatelessWidget {
     final t = helpTopics[topic];
     if (t == null) return const SizedBox.shrink();
     return IconButton(
-      tooltip: 'About ${t.$1}',
+      tooltip: '关于${t.$1}',
       iconSize: size,
       icon: const Icon(Icons.info_outline),
       onPressed: () => showHelp(context, topic),
@@ -67,9 +67,9 @@ class HandBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = SlColors.hand(hand, Theme.of(context).brightness);
-    final label = switch (hand) { Hand.right => 'R', Hand.left => 'L', Hand.unassigned => '?' };
+    final label = switch (hand) { Hand.right => '右', Hand.left => '左', Hand.unassigned => '?' };
     return Semantics(
-      label: switch (hand) { Hand.right => 'Right hand', Hand.left => 'Left hand', Hand.unassigned => 'Hand not assigned' },
+      label: switch (hand) { Hand.right => '右手', Hand.left => '左手', Hand.unassigned => '未分配左右手' },
       child: Container(
         width: size,
         height: size,
@@ -94,10 +94,10 @@ class ConfidenceChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (icon, color, text) = verified
-        ? (Icons.verified, SlColors.good, 'Verified')
+        ? (Icons.verified, SlColors.good, '已核对')
         : confidence >= 0.75
-            ? (Icons.check_circle_outline, SlColors.seed, 'Recognized ${(confidence * 100).round()}%')
-            : (Icons.help_outline, SlColors.warn, 'Uncertain ${(confidence * 100).round()}%');
+            ? (Icons.check_circle_outline, SlColors.seed, '已识别 ${(confidence * 100).round()}%')
+            : (Icons.help_outline, SlColors.warn, '存疑 ${(confidence * 100).round()}%');
     return Chip(
       avatar: Icon(icon, size: 18, color: color),
       label: Text(text),
@@ -145,13 +145,12 @@ class InfoBanner extends StatelessWidget {
 }
 
 String formatDuration(int seconds) {
-  if (seconds < 60) return '${seconds}s';
+  if (seconds < 60) return '$seconds 秒';
   final m = seconds ~/ 60;
-  if (m < 60) return '$m min';
-  return '${m ~/ 60} h ${m % 60} min';
+  if (m < 60) return '$m 分钟';
+  return '${m ~/ 60} 小时 ${m % 60} 分钟';
 }
 
 String formatDate(DateTime d) {
-  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-  return '${d.day} ${months[d.month - 1]} ${d.year}';
+  return '${d.year}年${d.month}月${d.day}日';
 }

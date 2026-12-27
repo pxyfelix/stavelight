@@ -40,14 +40,14 @@ PracticeConfig _copy(PracticeConfig c) => PracticeConfig(
 /// One encouraging, concrete next step. Never draws conclusions from low-quality input.
 PracticeSuggestion suggestNext(PracticeSession s, PracticeConfig last, int measureCount) {
   if (s.input == InputKind.none) {
-    return PracticeSuggestion('Turn on listening (MIDI or microphone) next time to get feedback on your playing.', _copy(last));
+    return PracticeSuggestion('下次开启监听（MIDI 或麦克风），就能得到弹奏反馈。', _copy(last));
   }
   if (s.lowQuality) {
     return const PracticeSuggestion(
-        'Much of what was heard was unclear, so accuracy can’t be judged fairly. Try a quieter room, recalibrate the microphone, or connect a MIDI keyboard.');
+        '听到的内容大多不清晰，无法公正地判断准确率。可以试试更安静的环境、重新校准麦克风，或连接 MIDI 键盘。');
   }
   if (s.assessed < 3) {
-    return PracticeSuggestion('Play a little longer to get useful feedback.', _copy(last));
+    return PracticeSuggestion('再多弹一会儿，才能得到有用的反馈。', _copy(last));
   }
   final weak = weakestMeasures(s);
   final pitch = s.pitchAccuracy ?? 0;
@@ -65,9 +65,9 @@ PracticeSuggestion suggestNext(PracticeSession s, PracticeConfig last, int measu
       ..countInBeats = last.countInBeats == 0 ? 2 : last.countInBeats
       ..countInEachLoop = true;
     if (slower && last.mode == PracticeMode.follow) c.mode = PracticeMode.wait;
-    final range = start == end ? 'measure ${start + 1}' : 'measures ${start + 1}–${end + 1}';
-    final how = slower ? ' at ${(tempo * 100).round()}%${c.mode == PracticeMode.wait ? ' in Wait mode' : ''}' : '';
-    return PracticeSuggestion('Loop $range$how a few times — that’s where the most notes slipped.', c);
+    final range = start == end ? '第 ${start + 1} 小节' : '第 ${start + 1}–${end + 1} 小节';
+    final how = slower ? '，用 ${(tempo * 100).round()}% 的速度${c.mode == PracticeMode.wait ? '（等待模式）' : ''}' : '';
+    return PracticeSuggestion('把$range$how循环练几遍——漏掉的音符主要集中在这里。', c);
   }
   final timing = s.timingAccuracy;
   if (pitch >= 0.9 && timing != null && timing < 0.7 && s.input == InputKind.midi || pitch >= 0.9 && timing != null && timing < 0.6) {
@@ -75,20 +75,20 @@ PracticeSuggestion suggestNext(PracticeSession s, PracticeConfig last, int measu
       ..metronome = true
       ..tempoFactor = (last.tempoFactor * 0.85).clamp(0.4, 1.5)
       ..mode = PracticeMode.follow;
-    return PracticeSuggestion('The notes are right. Now focus on steady timing: keep the metronome on at ${(c.tempoFactor * 100).round()}%.', c);
+    return PracticeSuggestion('音符都弹对了。接下来专注于节奏稳定：开着节拍器，用 ${(c.tempoFactor * 100).round()}% 的速度练习。', c);
   }
   if (last.mode == PracticeMode.wait && pitch >= 0.9) {
-    return PracticeSuggestion('Great accuracy. Try Follow along so the music keeps moving.', _copy(last)..mode = PracticeMode.follow);
+    return PracticeSuggestion('准确率很高。试试“跟随模式”，让乐谱持续向前推进。', _copy(last)..mode = PracticeMode.follow);
   }
   if (last.tempoFactor < 1 && pitch >= 0.9) {
     final next = (last.tempoFactor + 0.1).clamp(0.25, 1.0);
-    return PracticeSuggestion('Nice work. Nudge the tempo up to ${(next * 100).round()}%.', _copy(last)..tempoFactor = next);
+    return PracticeSuggestion('做得不错。把速度提高到 ${(next * 100).round()}% 试试。', _copy(last)..tempoFactor = next);
   }
   if (last.hands != HandsSelection.both && pitch >= 0.9) {
-    return PracticeSuggestion('This hand is solid. Try both hands together, slowly.',
+    return PracticeSuggestion('这只手已经很稳了。试试双手合奏，先慢速练习。',
         _copy(last)
           ..hands = HandsSelection.both
           ..tempoFactor = (last.tempoFactor * 0.8).clamp(0.4, 1.0));
   }
-  return PracticeSuggestion('Keep going — play it through once more, or pick a new section.', _copy(last));
+  return PracticeSuggestion('继续保持——再完整弹一遍，或者换一个新段落。', _copy(last));
 }

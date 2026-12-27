@@ -125,14 +125,14 @@ void main() {
       expect(n[2].dots, 1);
       const m = 4 * kPpq;
       expect(n.map((e) => e.startTick - m).toList(), [0, 240, 480, 1200, 1440]);
-      expect(n[0].flags.any((f) => f.contains('Beamed')), isTrue);
+      expect(n[0].flags.any((f) => f.contains('带符梁')), isTrue);
     });
 
     test('incomplete measure is flagged', () {
       final ms = res.score.measures;
       expect(ms[0].flags, isEmpty);
-      expect(ms[1].flags.where((f) => f.contains("Rhythm doesn't add up")), isEmpty);
-      expect(ms[2].flags.any((f) => f.contains("Rhythm doesn't add up (2 of 4 beats")), isTrue);
+      expect(ms[1].flags.where((f) => f.contains('节奏时值不吻合')), isEmpty);
+      expect(ms[2].flags.any((f) => f.contains('节奏时值不吻合（2 / 4 拍')), isTrue);
       expect(ms[2].confidence, lessThan(ms[0].confidence));
     });
 
@@ -146,8 +146,8 @@ void main() {
       expect(s.pedals.every((p) => !p.verified && p.confidence <= 0.35), isTrue);
       expect(s.pedalDataPresent, s.pedals.isNotEmpty);
       expect(s.tempos.single.bpm, 90);
-      expect(s.issues.any((i) => i.message.startsWith('Clef, key and time signature were set by you')), isTrue);
-      expect(s.issues.any((i) => i.message.toLowerCase().contains('pedal')), isTrue);
+      expect(s.issues.any((i) => i.message.startsWith('谱号、调号和拍号是你在识别前设置的')), isTrue);
+      expect(s.issues.any((i) => i.message.contains('踏板标记')), isTrue);
     });
   });
 
@@ -169,7 +169,7 @@ void main() {
     expect(res.score.measures.map((m) => m.page).toList(), [0, 0, 0, 2, 2, 2]);
     expect(res.score.measures[3].startTick, 3 * 4 * kPpq);
     expect(res.score.notes.where((n) => n.measureIndex == 3).length, 5);
-    expect(res.score.issues.any((i) => i.message.startsWith('Page 2:') && i.severity == 'error'), isTrue);
+    expect(res.score.issues.any((i) => i.message.startsWith('第 2 页：') && i.severity == 'error'), isTrue);
   });
 
   test('single staff: unassigned hand, sharp detected and carried, whole rest', () {
@@ -182,7 +182,7 @@ void main() {
     final n = _notesIn(res.score, 0, 1);
     expect(n.length, 3);
     expect(n.every((e) => e.hand == Hand.unassigned && e.staff == 1), isTrue);
-    expect(n[0].flags, contains('Accidental detected — check type'));
+    expect(n[0].flags, contains('检测到临时变音记号——请检查类型'));
     expect(n[0].confidence, lessThan(n[2].confidence));
     expect(n[0].midi, _m('F#4'));
     expect(n[0].accidental, 1);
@@ -218,14 +218,14 @@ void main() {
     expect(s.pedals.every((p) => p.confidence <= 0.35 && !p.verified && p.source == 'omr'), isTrue);
     expect(s.pedals.first.tick, lessThan(4 * kPpq));
     expect(s.pedalDataPresent, isTrue);
-    expect(s.issues.any((i) => i.message.contains('pedal marks')), isTrue);
+    expect(s.issues.any((i) => i.message.contains('踏板标记')), isTrue);
   });
 
   test('blank page fails with a clear reason', () {
     final res = runOmr([SynthPage(1200, 1600).toImage()], const OmrSettings(), title: 'Blank');
     final r = res.pages.single;
     expect(r.ok, isFalse);
-    expect(r.failureReason, startsWith('No staff lines detected'));
+    expect(r.failureReason, startsWith('未检测到五线谱线'));
     expect(r.hints, isNotEmpty);
     expect(res.anyUsable, isFalse);
     expect(res.score.notes, isEmpty);
@@ -238,13 +238,13 @@ void main() {
     d.staff(60, 10, 310);
     final r = runOmr([p.toImage()], const OmrSettings(), title: 'Tiny').pages.single;
     expect(r.ok, isFalse);
-    expect(r.failureReason, contains('Resolution too low'));
+    expect(r.failureReason, contains('分辨率过低'));
   });
 
   test('strongly tilted page fails with a tilt hint', () {
     final r = runOmr([rotateWhite(grandStaffPage().toImage(), 25)], const OmrSettings(), title: 'Tilt').pages.single;
     expect(r.ok, isFalse);
-    expect(r.failureReason, contains('tilted'));
+    expect(r.failureReason, contains('倾斜'));
   });
 
   test('slightly tilted page is straightened automatically', () {
@@ -252,7 +252,7 @@ void main() {
     final r = res.pages.single;
     expect(r.ok, isTrue);
     expect(r.stavesFound, 2);
-    expect(r.hints.any((h) => h.contains('tilted')), isTrue);
+    expect(r.hints.any((h) => h.contains('倾斜')), isTrue);
     expect(res.score.measures.length, 3);
     expect(r.notesFound, greaterThanOrEqualTo(15));
     expect(_notesIn(res.score, 0, 1).first.midi, _m('G4'));

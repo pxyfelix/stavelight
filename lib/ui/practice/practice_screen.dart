@@ -102,8 +102,8 @@ class _PracticeScreenState extends State<PracticeScreen> with SingleTickerProvid
         final ok = await mic.start();
         if (!ok && mounted) {
           setState(() => _micProblem = mic.status == MicStatus.denied
-              ? 'Microphone access is off, so nothing will be scored. Allow it in Settings or connect a MIDI keyboard.'
-              : 'The microphone could not start (${mic.error ?? 'unknown error'}).');
+              ? '麦克风访问权限已关闭，因此不会评分。请在系统设置中允许访问，或连接 MIDI 键盘。'
+              : '麦克风无法启动（${mic.error ?? '未知错误'}）。');
         }
       case InputKind.none:
         break;
@@ -209,17 +209,17 @@ class _PracticeScreenState extends State<PracticeScreen> with SingleTickerProvid
     final choice = await showDialog<String>(
       context: context,
       builder: (c) => AlertDialog(
-        title: const Text('End this session?'),
-        content: Text('You practiced for ${formatDuration(_engine.realElapsed.round())}. Your place is saved either way.'),
+        title: const Text('结束本次练习？'),
+        content: Text('你已经练习了 ${formatDuration(_engine.realElapsed.round())}。无论怎样选择，当前进度都会保存。'),
         // Three actions don't fit one row on a phone; stack the main one above the other two.
         actions: [
           Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            FilledButton(onPressed: () => Navigator.pop(c, 'end'), child: const Text('See summary')),
+            FilledButton(onPressed: () => Navigator.pop(c, 'end'), child: const Text('查看总结')),
             const SizedBox(height: 4),
             Row(children: [
-              TextButton(onPressed: () => Navigator.pop(c, 'discard'), child: const Text('Discard')),
+              TextButton(onPressed: () => Navigator.pop(c, 'discard'), child: const Text('放弃记录')),
               const Spacer(),
-              TextButton(onPressed: () => Navigator.pop(c, 'keep'), child: const Text('Resume')),
+              TextButton(onPressed: () => Navigator.pop(c, 'keep'), child: const Text('继续练习')),
             ]),
           ]),
         ],
@@ -273,7 +273,7 @@ class _PracticeScreenState extends State<PracticeScreen> with SingleTickerProvid
               if (_midiLost)
                 const Padding(
                   padding: EdgeInsets.symmetric(horizontal: 12),
-                  child: InfoBanner('MIDI keyboard disconnected. Practice is paused — reconnect it, then press play.', icon: Icons.link_off, color: SlColors.warn),
+                  child: InfoBanner('MIDI 键盘已断开。练习已暂停——请重新连接后按播放。', icon: Icons.link_off, color: SlColors.warn),
                 ),
               if (_micProblem != null)
                 Padding(padding: const EdgeInsets.symmetric(horizontal: 12), child: InfoBanner(_micProblem!, icon: Icons.mic_off, color: SlColors.warn)),
@@ -369,10 +369,10 @@ class _PracticeScreenState extends State<PracticeScreen> with SingleTickerProvid
           width: kPedalLaneWidth,
           child: _input == InputKind.midi
               ? Tooltip(
-                  message: 'Sustain pedal from your keyboard',
+                  message: '来自键盘的延音踏板',
                   child: Center(
                     child: Icon(Icons.keyboard_double_arrow_down,
-                        color: _app.midi.sustainDown ? SlColors.brass : Theme.of(context).disabledColor, semanticLabel: _app.midi.sustainDown ? 'Pedal down' : 'Pedal up'),
+                        color: _app.midi.sustainDown ? SlColors.brass : Theme.of(context).disabledColor, semanticLabel: _app.midi.sustainDown ? '踏板已踩下' : '踏板已抬起'),
                   ),
                 )
               : const SizedBox.shrink(),
@@ -396,7 +396,7 @@ class _PracticeScreenState extends State<PracticeScreen> with SingleTickerProvid
       children.add(Center(
         child: Semantics(
           liveRegion: true,
-          label: 'Count in ${_engine.countInBeatsLeft + 1}',
+          label: '预备拍 ${_engine.countInBeatsLeft + 1}',
           child: Container(
             width: 120,
             height: 120,
@@ -425,10 +425,10 @@ class _PracticeScreenState extends State<PracticeScreen> with SingleTickerProvid
               child: Row(mainAxisSize: MainAxisSize.min, children: [
                 const Icon(Icons.hourglass_top, size: 20),
                 const SizedBox(width: 8),
-                Flexible(child: Text('Play $names', style: Theme.of(context).textTheme.titleMedium)),
+                Flexible(child: Text('请弹 $names', style: Theme.of(context).textTheme.titleMedium)),
                 if (_engine.canSkip) ...[
                   const SizedBox(width: 12),
-                  FilledButton.tonalIcon(onPressed: _engine.skip, icon: const Icon(Icons.skip_next), label: const Text('Skip')),
+                  FilledButton.tonalIcon(onPressed: _engine.skip, icon: const Icon(Icons.skip_next), label: const Text('跳过')),
                 ],
               ]),
             ),
@@ -442,7 +442,7 @@ class _PracticeScreenState extends State<PracticeScreen> with SingleTickerProvid
           style: FilledButton.styleFrom(minimumSize: const Size(180, 64)),
           onPressed: _togglePlay,
           icon: const Icon(Icons.play_arrow, size: 32),
-          label: Text(_engine.state == EngineState.paused ? 'Resume' : 'Start', style: const TextStyle(fontSize: 20)),
+          label: Text(_engine.state == EngineState.paused ? '继续' : '开始', style: const TextStyle(fontSize: 20)),
         ),
       ));
     }
@@ -464,20 +464,20 @@ class _PracticeScreenState extends State<PracticeScreen> with SingleTickerProvid
     final t = Theme.of(context).textTheme;
     final measureCount = _engine.timeline.measureCount;
     final modeLabel = switch (_cfg.mode) {
-      PracticeMode.wait => 'Wait mode',
-      PracticeMode.follow => 'Follow along',
-      PracticeMode.freePlay => 'Free play',
+      PracticeMode.wait => '等待模式',
+      PracticeMode.follow => '跟随模式',
+      PracticeMode.freePlay => '自由弹奏',
     };
     final title = Expanded(
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
         Text(widget.score.title, style: t.titleMedium, maxLines: 1, overflow: TextOverflow.ellipsis),
         Text(
           [
-            'Measure ${_engine.currentMeasure + 1} of $measureCount',
+            '第 ${_engine.currentMeasure + 1} / $measureCount 小节',
             modeLabel,
-            if (_cfg.hands != HandsSelection.both) _cfg.hands == HandsSelection.right ? 'Right hand' : 'Left hand',
-            if (_cfg.transpose != 0) 'Transposed ${_cfg.transpose > 0 ? '+' : ''}${_cfg.transpose}',
-            if (_cfg.loop) 'Loop ${_cfg.loopStart! + 1}–${_cfg.loopEnd! + 1}',
+            if (_cfg.hands != HandsSelection.both) _cfg.hands == HandsSelection.right ? '右手' : '左手',
+            if (_cfg.transpose != 0) '移调 ${_cfg.transpose > 0 ? '+' : ''}${_cfg.transpose}',
+            if (_cfg.loop) '循环第 ${_cfg.loopStart! + 1}–${_cfg.loopEnd! + 1} 小节',
           ].join(' · '),
           style: t.bodySmall,
           maxLines: 1,
@@ -486,47 +486,47 @@ class _PracticeScreenState extends State<PracticeScreen> with SingleTickerProvid
       ]),
     );
     final controls = Row(mainAxisSize: MainAxisSize.min, children: [
-      IconButton(tooltip: 'Previous measure', onPressed: () => setState(_engine.previousMeasure), icon: const Icon(Icons.skip_previous)),
+      IconButton(tooltip: '上一小节', onPressed: () => setState(_engine.previousMeasure), icon: const Icon(Icons.skip_previous)),
       IconButton.filled(
-        tooltip: _engine.isRunning ? 'Pause' : 'Play',
+        tooltip: _engine.isRunning ? '暂停' : '播放',
         iconSize: 30,
         onPressed: _togglePlay,
         icon: Icon(_engine.isRunning ? Icons.pause : Icons.play_arrow),
       ),
-      IconButton(tooltip: 'Next measure', onPressed: () => setState(_engine.nextMeasure), icon: const Icon(Icons.skip_next)),
-      IconButton(tooltip: 'Restart', onPressed: () => setState(_engine.restart), icon: const Icon(Icons.replay)),
+      IconButton(tooltip: '下一小节', onPressed: () => setState(_engine.nextMeasure), icon: const Icon(Icons.skip_next)),
+      IconButton(tooltip: '从头开始', onPressed: () => setState(_engine.restart), icon: const Icon(Icons.replay)),
       TextButton(
         onPressed: _tempoDialog,
-        child: Text('${(_cfg.tempoFactor * 100).round()}%', semanticsLabel: 'Tempo ${(_cfg.tempoFactor * 100).round()} percent'),
+        child: Text('${(_cfg.tempoFactor * 100).round()}%', semanticsLabel: '速度 ${(_cfg.tempoFactor * 100).round()}%'),
       ),
       IconButton(
-        tooltip: _cfg.metronome ? 'Metronome on' : 'Metronome off',
+        tooltip: _cfg.metronome ? '节拍器开' : '节拍器关',
         isSelected: _cfg.metronome,
         onPressed: () => setState(() => _cfg.metronome = !_cfg.metronome),
         icon: const Icon(Icons.timer_outlined),
         selectedIcon: const Icon(Icons.timer),
       ),
       IconButton(
-        tooltip: _cfg.loop ? 'Section loop on' : 'Loop a section',
+        tooltip: _cfg.loop ? '分段循环已开启' : '循环某一段',
         isSelected: _cfg.loop,
         onPressed: _loopDialog,
         icon: const Icon(Icons.repeat),
         selectedIcon: const Icon(Icons.repeat_on),
       ),
       IconButton(
-        tooltip: _display == PracticeDisplay.falling ? 'Show sheet music' : 'Show falling notes',
+        tooltip: _display == PracticeDisplay.falling ? '显示五线谱' : '显示下落音符',
         onPressed: () => setState(() => _display = _display == PracticeDisplay.falling ? PracticeDisplay.sheet : PracticeDisplay.falling),
         icon: Icon(_display == PracticeDisplay.falling ? Icons.queue_music : Icons.view_week_outlined),
       ),
-      IconButton(tooltip: 'More options', onPressed: _moreSheet, icon: const Icon(Icons.tune)),
+      IconButton(tooltip: '更多选项', onPressed: _moreSheet, icon: const Icon(Icons.tune)),
     ]);
     final chip = _InputChip(input: _input, app: _app);
     return Padding(
       padding: const EdgeInsets.fromLTRB(4, 4, 8, 4),
       child: landscape
-          ? Row(children: [IconButton(tooltip: 'Leave practice', onPressed: _exit, icon: const Icon(Icons.close)), title, chip, const SizedBox(width: 8), controls])
+          ? Row(children: [IconButton(tooltip: '退出练习', onPressed: _exit, icon: const Icon(Icons.close)), title, chip, const SizedBox(width: 8), controls])
           : Column(children: [
-              Row(children: [IconButton(tooltip: 'Leave practice', onPressed: _exit, icon: const Icon(Icons.close)), title, chip]),
+              Row(children: [IconButton(tooltip: '退出练习', onPressed: _exit, icon: const Icon(Icons.close)), title, chip]),
               SingleChildScrollView(scrollDirection: Axis.horizontal, child: controls),
             ]),
     );
@@ -543,7 +543,7 @@ class _PracticeScreenState extends State<PracticeScreen> with SingleTickerProvid
             padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
             child: Column(mainAxisSize: MainAxisSize.min, children: [
               Row(children: [
-                Text('Tempo', style: Theme.of(c).textTheme.titleMedium),
+                Text('速度', style: Theme.of(c).textTheme.titleMedium),
                 const Spacer(),
                 Text('${(_cfg.tempoFactor * 100).round()}% · ${(base * _cfg.tempoFactor).round()} BPM'),
                 const HelpButton('tempo'),
@@ -583,8 +583,8 @@ class _PracticeScreenState extends State<PracticeScreen> with SingleTickerProvid
           child: Padding(
             padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
             child: Column(mainAxisSize: MainAxisSize.min, children: [
-              Row(children: [Text('Section loop', style: Theme.of(c).textTheme.titleMedium), const Spacer(), const HelpButton('loop')]),
-              Text('Measures ${range.start.round() + 1}–${range.end.round() + 1}'),
+              Row(children: [Text('分段循环', style: Theme.of(c).textTheme.titleMedium), const Spacer(), const HelpButton('loop')]),
+              Text('第 ${range.start.round() + 1}–${range.end.round() + 1} 小节'),
               if (count > 1)
                 RangeSlider(
                   values: range,
@@ -595,9 +595,9 @@ class _PracticeScreenState extends State<PracticeScreen> with SingleTickerProvid
                   onChanged: (v) => set(() => range = v),
                 ),
               Row(children: [
-                if (_cfg.loop) TextButton(onPressed: () => Navigator.pop(c, 'off'), child: const Text('Turn off')),
+                if (_cfg.loop) TextButton(onPressed: () => Navigator.pop(c, 'off'), child: const Text('关闭循环')),
                 const Spacer(),
-                FilledButton(onPressed: () => Navigator.pop(c, 'on'), child: const Text('Loop these measures')),
+                FilledButton(onPressed: () => Navigator.pop(c, 'on'), child: const Text('循环这些小节')),
               ]),
             ]),
           ),
@@ -629,45 +629,45 @@ class _PracticeScreenState extends State<PracticeScreen> with SingleTickerProvid
           child: SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
             child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Row(children: [Text('Hands', style: Theme.of(c).textTheme.titleMedium), const HelpButton('hands')]),
+              Row(children: [Text('左右手', style: Theme.of(c).textTheme.titleMedium), const HelpButton('hands')]),
               SegmentedButton<HandsSelection>(
                 segments: const [
-                  ButtonSegment(value: HandsSelection.both, label: Text('Both')),
-                  ButtonSegment(value: HandsSelection.right, label: Text('Right')),
-                  ButtonSegment(value: HandsSelection.left, label: Text('Left')),
+                  ButtonSegment(value: HandsSelection.both, label: Text('双手')),
+                  ButtonSegment(value: HandsSelection.right, label: Text('右手')),
+                  ButtonSegment(value: HandsSelection.left, label: Text('左手')),
                 ],
                 selected: {_cfg.hands},
                 onSelectionChanged: (v) => set(() => _engine.setHands(v.first)),
               ),
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
-                title: const Text('Play the other hand'),
+                title: const Text('播放另一只手'),
                 value: _cfg.playOtherHand,
                 onChanged: (v) => set(() => _cfg.playOtherHand = v),
               ),
-              Row(children: [Text('Transpose', style: Theme.of(c).textTheme.titleMedium), const HelpButton('transpose')]),
+              Row(children: [Text('移调', style: Theme.of(c).textTheme.titleMedium), const HelpButton('transpose')]),
               Row(children: [
-                IconButton.outlined(tooltip: 'Down a semitone', onPressed: () => set(() => _engine.setTranspose(_cfg.transpose - 1)), icon: const Icon(Icons.remove)),
-                Expanded(child: Text(_cfg.transpose == 0 ? 'As written' : '${_cfg.transpose > 0 ? '+' : ''}${_cfg.transpose} semitones', textAlign: TextAlign.center)),
-                IconButton.outlined(tooltip: 'Up a semitone', onPressed: () => set(() => _engine.setTranspose(_cfg.transpose + 1)), icon: const Icon(Icons.add)),
+                IconButton.outlined(tooltip: '降低一个半音', onPressed: () => set(() => _engine.setTranspose(_cfg.transpose - 1)), icon: const Icon(Icons.remove)),
+                Expanded(child: Text(_cfg.transpose == 0 ? '原调' : '${_cfg.transpose > 0 ? '升高' : '降低'} ${_cfg.transpose.abs()} 个半音', textAlign: TextAlign.center)),
+                IconButton.outlined(tooltip: '升高一个半音', onPressed: () => set(() => _engine.setTranspose(_cfg.transpose + 1)), icon: const Icon(Icons.add)),
               ]),
               const Divider(height: 24),
-              SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('Note names'), value: s.noteNames, onChanged: (v) => toggle(() => s.noteNames = v)),
-              SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('Octave numbers on keys'), value: s.octaveLabels, onChanged: (v) => toggle(() => s.octaveLabels = v)),
-              SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('Finger numbers (if in the score)'), value: s.fingerNumbers, onChanged: (v) => toggle(() => s.fingerNumbers = v)),
+              SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('音名'), value: s.noteNames, onChanged: (v) => toggle(() => s.noteNames = v)),
+              SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('琴键上的八度编号'), value: s.octaveLabels, onChanged: (v) => toggle(() => s.octaveLabels = v)),
+              SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('指法数字（如果乐谱中有）'), value: s.fingerNumbers, onChanged: (v) => toggle(() => s.fingerNumbers = v)),
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
-                title: const Text('Pedal lane'),
+                title: const Text('踏板轨'),
                 secondary: const HelpButton('pedal'),
                 value: s.pedalLane,
                 onChanged: (v) => toggle(() => s.pedalLane = v),
               ),
-              SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('Visual effects'), value: s.visualEffects, onChanged: (v) => toggle(() => s.visualEffects = v)),
-              SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('Accent first beat'), value: _cfg.accentDownbeat, onChanged: (v) => set(() => _cfg.accentDownbeat = v)),
-              Row(children: [const Expanded(child: Text('Playback volume')), SizedBox(width: 180, child: Slider(value: s.playbackVolume, onChanged: (v) => toggle(() => s.playbackVolume = v)))]),
-              Row(children: [const Expanded(child: Text('Metronome volume')), SizedBox(width: 180, child: Slider(value: s.metronomeVolume, onChanged: (v) => toggle(() => s.metronomeVolume = v)))]),
+              SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('视觉效果'), value: s.visualEffects, onChanged: (v) => toggle(() => s.visualEffects = v)),
+              SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('强调第一拍'), value: _cfg.accentDownbeat, onChanged: (v) => set(() => _cfg.accentDownbeat = v)),
+              Row(children: [const Expanded(child: Text('播放音量')), SizedBox(width: 180, child: Slider(value: s.playbackVolume, onChanged: (v) => toggle(() => s.playbackVolume = v)))]),
+              Row(children: [const Expanded(child: Text('节拍器音量')), SizedBox(width: 180, child: Slider(value: s.metronomeVolume, onChanged: (v) => toggle(() => s.metronomeVolume = v)))]),
               const Divider(height: 24),
-              TextButton.icon(onPressed: () => showHelp(c, 'duration'), icon: const Icon(Icons.help_outline), label: const Text('Bars, tails and the pedal lane')),
+              TextButton.icon(onPressed: () => showHelp(c, 'duration'), icon: const Icon(Icons.help_outline), label: const Text('条块、尾巴与踏板轨')),
             ]),
           ),
         );
@@ -719,7 +719,7 @@ class _InputChip extends StatelessWidget {
     return switch (input) {
       InputKind.midi => Chip(
           avatar: const Icon(Icons.cable, size: 18),
-          label: Text(app.midi.connected?.name ?? 'MIDI disconnected', overflow: TextOverflow.ellipsis),
+          label: Text(app.midi.connected?.name ?? 'MIDI 已断开', overflow: TextOverflow.ellipsis),
           visualDensity: VisualDensity.compact,
         ),
       InputKind.mic => ListenableBuilder(
@@ -727,11 +727,11 @@ class _InputChip extends StatelessWidget {
           builder: (c, _) {
             final level = (app.mic.level * 8).clamp(0.0, 1.0);
             return Tooltip(
-              message: 'Microphone: one note at a time. Unclear sounds are not counted as mistakes.',
+              message: '麦克风：一次识别一个音符。不清晰的声音不会被计为错误。',
               child: Chip(
                 avatar: const Icon(Icons.mic, size: 18),
                 label: Row(mainAxisSize: MainAxisSize.min, children: [
-                  const Text('Mic'),
+                  const Text('麦克风'),
                   const SizedBox(width: 6),
                   SizedBox(width: 36, child: LinearProgressIndicator(value: level, minHeight: 5, borderRadius: BorderRadius.circular(3))),
                 ]),
@@ -740,7 +740,7 @@ class _InputChip extends StatelessWidget {
             );
           },
         ),
-      InputKind.none => const Chip(avatar: Icon(Icons.hearing_disabled_outlined, size: 18), label: Text('Not listening'), visualDensity: VisualDensity.compact),
+      InputKind.none => const Chip(avatar: Icon(Icons.hearing_disabled_outlined, size: 18), label: Text('未开启监听'), visualDensity: VisualDensity.compact),
     };
   }
 }

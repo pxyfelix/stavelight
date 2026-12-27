@@ -111,7 +111,7 @@ class MidiService extends ChangeNotifier {
       if (status == MidiStatus.unavailable) status = MidiStatus.idle;
     } catch (e) {
       status = MidiStatus.unavailable;
-      error = 'MIDI is not available on this device ($e)';
+      error = '此设备上的 MIDI 不可用（$e）';
     }
     notifyListeners();
   }
@@ -154,7 +154,7 @@ class MidiService extends ChangeNotifier {
       _midi.stopScanningForBluetoothDevices();
       if (status == MidiStatus.scanning) status = connected != null ? MidiStatus.connected : MidiStatus.idle;
     } catch (e) {
-      error = 'Bluetooth scan failed: $e';
+      error = '蓝牙扫描失败：$e';
       status = connected != null ? MidiStatus.connected : MidiStatus.idle;
     }
     notifyListeners();
@@ -176,7 +176,7 @@ class MidiService extends ChangeNotifier {
       notifyListeners();
       return true;
     } catch (e) {
-      error = 'Could not connect to ${d.name}: $e';
+      error = '无法连接到 ${d.name}：$e';
       status = MidiStatus.idle;
       notifyListeners();
       return false;

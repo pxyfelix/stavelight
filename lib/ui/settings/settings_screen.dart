@@ -23,17 +23,19 @@ class SettingsScreen extends StatelessWidget {
     void set(void Function(AppSettings) f) => app.updateSettings(f);
     final mic = app.calibrations['mic'];
     return Scaffold(
-      appBar: AppBar(title: const Text('Settings')),
+      appBar: AppBar(title: const Text('设置')),
       body: SafeArea(
         child: ListView(padding: const EdgeInsets.symmetric(horizontal: 16), children: [
-          const SectionTitle('Input'),
+          const SectionTitle('输入'),
           ListTile(
             contentPadding: EdgeInsets.zero,
             leading: const Icon(Icons.tune),
-            title: const Text('Input & octave calibration'),
+            title: const Text('输入与八度校准'),
             subtitle: Text([
-              app.midi.connected != null ? 'MIDI: ${app.midi.connected!.name}' : 'No MIDI keyboard connected',
-              mic?.confirmed == true ? 'Microphone calibrated ${mic!.calibratedAt != null ? formatDate(mic.calibratedAt!) : ''}' : 'Microphone not calibrated',
+              app.midi.connected != null ? 'MIDI：${app.midi.connected!.name}' : '未连接 MIDI 键盘',
+              mic?.confirmed == true
+                  ? '麦克风已校准${mic!.calibratedAt != null ? ' ${formatDate(mic.calibratedAt!)}' : ''}'
+                  : '麦克风未校准',
             ].join('\n')),
             isThreeLine: true,
             onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const CalibrationScreen())),
@@ -41,106 +43,106 @@ class SettingsScreen extends StatelessWidget {
           ListTile(
             contentPadding: EdgeInsets.zero,
             leading: const Icon(Icons.monitor_heart_outlined),
-            title: const Text('Input diagnostics'),
-            subtitle: const Text('See incoming notes without scoring'),
+            title: const Text('输入诊断'),
+            subtitle: const Text('查看输入的音符，但不计分'),
             onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const InputTestScreen(diagnostics: true))),
           ),
           SegmentedButton<String>(
             segments: const [
-              ButtonSegment(value: 'midi', label: Text('Prefer MIDI')),
-              ButtonSegment(value: 'mic', label: Text('Microphone')),
-              ButtonSegment(value: 'none', label: Text('Ask / none')),
+              ButtonSegment(value: 'midi', label: Text('优先 MIDI')),
+              ButtonSegment(value: 'mic', label: Text('麦克风')),
+              ButtonSegment(value: 'none', label: Text('每次询问 / 不使用')),
             ],
             selected: {s.preferredInput},
             onSelectionChanged: (v) => set((x) => x.preferredInput = v.first),
           ),
-          const SectionTitle('Appearance'),
+          const SectionTitle('外观'),
           SegmentedButton<ThemePref>(
             segments: const [
-              ButtonSegment(value: ThemePref.system, label: Text('System')),
-              ButtonSegment(value: ThemePref.light, label: Text('Light')),
-              ButtonSegment(value: ThemePref.dark, label: Text('Dark')),
+              ButtonSegment(value: ThemePref.system, label: Text('跟随系统')),
+              ButtonSegment(value: ThemePref.light, label: Text('浅色')),
+              ButtonSegment(value: ThemePref.dark, label: Text('深色')),
             ],
             selected: {s.theme},
             onSelectionChanged: (v) => set((x) => x.theme = v.first),
           ),
-          SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('High contrast'), value: s.highContrast, onChanged: (v) => set((x) => x.highContrast = v)),
-          SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('Visual effects'), subtitle: const Text('Glow when a note is hit'), value: s.visualEffects, onChanged: (v) => set((x) => x.visualEffects = v)),
-          const SectionTitle('Practice aids'),
-          SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('Note names'), value: s.noteNames, onChanged: (v) => set((x) => x.noteNames = v)),
-          SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('Octave numbers'), value: s.octaveLabels, onChanged: (v) => set((x) => x.octaveLabels = v)),
-          SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('Finger numbers (from the score)'), value: s.fingerNumbers, onChanged: (v) => set((x) => x.fingerNumbers = v)),
-          SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('Pedal lane'), secondary: const HelpButton('pedal'), value: s.pedalLane, onChanged: (v) => set((x) => x.pedalLane = v)),
-          SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('Haptic feedback on mistakes'), value: s.haptics, onChanged: (v) => set((x) => x.haptics = v)),
-          SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('Sound cue on mistakes'), value: s.audioCues, onChanged: (v) => set((x) => x.audioCues = v)),
+          SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('高对比度'), value: s.highContrast, onChanged: (v) => set((x) => x.highContrast = v)),
+          SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('视觉效果'), subtitle: const Text('弹对音符时发光'), value: s.visualEffects, onChanged: (v) => set((x) => x.visualEffects = v)),
+          const SectionTitle('练习辅助'),
+          SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('音名'), value: s.noteNames, onChanged: (v) => set((x) => x.noteNames = v)),
+          SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('八度编号'), value: s.octaveLabels, onChanged: (v) => set((x) => x.octaveLabels = v)),
+          SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('指法数字（来自乐谱）'), value: s.fingerNumbers, onChanged: (v) => set((x) => x.fingerNumbers = v)),
+          SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('踏板轨'), secondary: const HelpButton('pedal'), value: s.pedalLane, onChanged: (v) => set((x) => x.pedalLane = v)),
+          SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('弹错时震动反馈'), value: s.haptics, onChanged: (v) => set((x) => x.haptics = v)),
+          SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('弹错时声音提示'), value: s.audioCues, onChanged: (v) => set((x) => x.audioCues = v)),
           ListTile(
             contentPadding: EdgeInsets.zero,
-            title: const Text('Default count-in'),
+            title: const Text('默认预备拍'),
             trailing: DropdownButton<int>(
               value: s.countInBeats,
-              items: [for (final b in [0, 2, 3, 4, 6, 8]) DropdownMenuItem(value: b, child: Text(b == 0 ? 'Off' : '$b beats'))],
+              items: [for (final b in [0, 2, 3, 4, 6, 8]) DropdownMenuItem(value: b, child: Text(b == 0 ? '关闭' : '$b 拍'))],
               onChanged: (v) => set((x) => x.countInBeats = v ?? 4),
             ),
           ),
           ListTile(
             contentPadding: EdgeInsets.zero,
-            title: const Text('Wait mode: offer Skip after'),
+            title: const Text('等待模式：超过多久后显示“跳过”'),
             trailing: DropdownButton<double>(
               value: s.waitTimeout,
-              items: [for (final t in [3.0, 5.0, 8.0, 12.0, 20.0]) DropdownMenuItem(value: t, child: Text('${t.round()} s'))],
+              items: [for (final t in [3.0, 5.0, 8.0, 12.0, 20.0]) DropdownMenuItem(value: t, child: Text('${t.round()} 秒'))],
               onChanged: (v) => set((x) => x.waitTimeout = v ?? 8),
             ),
           ),
-          SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('Accent the first beat'), value: s.accentDownbeat, onChanged: (v) => set((x) => x.accentDownbeat = v)),
-          _slider(context, 'Playback volume', s.playbackVolume, (v) => set((x) => x.playbackVolume = v)),
-          _slider(context, 'Metronome volume', s.metronomeVolume, (v) => set((x) => x.metronomeVolume = v)),
-          const SectionTitle('Goals'),
+          SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('强调第一拍'), value: s.accentDownbeat, onChanged: (v) => set((x) => x.accentDownbeat = v)),
+          _slider(context, '播放音量', s.playbackVolume, (v) => set((x) => x.playbackVolume = v)),
+          _slider(context, '节拍器音量', s.metronomeVolume, (v) => set((x) => x.metronomeVolume = v)),
+          const SectionTitle('目标'),
           ListTile(
             contentPadding: EdgeInsets.zero,
-            title: const Text('Daily practice goal'),
-            subtitle: const Text('Optional. Shown in the library.'),
+            title: const Text('每日练习目标'),
+            subtitle: const Text('可选。会显示在曲库中。'),
             trailing: DropdownButton<int>(
               value: s.dailyGoalMinutes,
-              items: [for (final m in [0, 5, 10, 15, 20, 30, 45, 60]) DropdownMenuItem(value: m, child: Text(m == 0 ? 'None' : '$m min'))],
+              items: [for (final m in [0, 5, 10, 15, 20, 30, 45, 60]) DropdownMenuItem(value: m, child: Text(m == 0 ? '不设置' : '$m 分钟'))],
               onChanged: (v) => set((x) => x.dailyGoalMinutes = v ?? 0),
             ),
           ),
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
-            title: const Text('Show practice streak'),
-            subtitle: const Text('Counts days in a row with any practice. Off by default.'),
+            title: const Text('显示连续练习天数'),
+            subtitle: const Text('统计连续多少天进行过练习。默认关闭。'),
             value: s.streaksOptIn,
             onChanged: (v) => set((x) => x.streaksOptIn = v),
           ),
-          const SectionTitle('Your data'),
+          const SectionTitle('你的数据'),
           const Padding(
             padding: EdgeInsets.only(bottom: 8),
-            child: Text('Imported files, scores and practice history are stored only on this device. '
-                'Stavelight never records or uploads microphone audio, and recognition of scans happens on-device.'),
+            child: Text('导入的文件、乐谱和练习记录只保存在本机。'
+                'Stavelight 绝不会录制或上传麦克风音频，扫描件的识别也在本机完成。'),
           ),
           ListTile(
             contentPadding: EdgeInsets.zero,
             leading: const Icon(Icons.ios_share),
-            title: const Text('Export backup'),
-            subtitle: const Text('A .zip of your files, scores, history and settings'),
+            title: const Text('导出备份'),
+            subtitle: const Text('包含文件、乐谱、练习记录和设置的 .zip 压缩包'),
             onTap: () => _export(context),
           ),
           ListTile(
             contentPadding: EdgeInsets.zero,
             leading: Icon(Icons.delete_forever_outlined, color: Theme.of(context).colorScheme.error),
-            title: Text('Delete all data', style: TextStyle(color: Theme.of(context).colorScheme.error)),
-            subtitle: const Text('Removes every imported piece, history, calibration and setting'),
+            title: Text('删除所有数据', style: TextStyle(color: Theme.of(context).colorScheme.error)),
+            subtitle: const Text('移除所有已导入的曲目、练习记录、校准数据和设置'),
             onTap: () => _deleteAll(context),
           ),
-          const SectionTitle('About'),
+          const SectionTitle('关于'),
           ListTile(
             contentPadding: EdgeInsets.zero,
             leading: const Icon(Icons.school_outlined),
-            title: const Text('Show the introduction again'),
+            title: const Text('重新显示新手引导'),
             onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const OnboardingScreen(replay: true))),
           ),
-          ListTile(contentPadding: EdgeInsets.zero, leading: const Icon(Icons.help_outline), title: const Text('About scanned music'), onTap: () => showHelp(context, 'confidence')),
-          ListTile(contentPadding: EdgeInsets.zero, leading: const Icon(Icons.mic_none), title: const Text('About microphone listening'), onTap: () => showHelp(context, 'mic')),
+          ListTile(contentPadding: EdgeInsets.zero, leading: const Icon(Icons.help_outline), title: const Text('关于扫描乐谱的识别'), onTap: () => showHelp(context, 'confidence')),
+          ListTile(contentPadding: EdgeInsets.zero, leading: const Icon(Icons.mic_none), title: const Text('关于麦克风听音'), onTap: () => showHelp(context, 'mic')),
           const SizedBox(height: 32),
         ]),
       ),
@@ -160,10 +162,10 @@ class SettingsScreen extends StatelessWidget {
       final stamp = DateTime.now().toIso8601String().substring(0, 10);
       final f = File('${dir.path}/stavelight-backup-$stamp.zip');
       await f.writeAsBytes(bytes, flush: true);
-      await SharePlus.instance.share(ShareParams(files: [XFile(f.path, mimeType: 'application/zip')], subject: 'Stavelight backup'));
+      await SharePlus.instance.share(ShareParams(files: [XFile(f.path, mimeType: 'application/zip')], subject: 'Stavelight 备份'));
     } catch (e) {
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Export failed: $e')));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('导出失败：$e')));
       }
     }
   }
@@ -173,14 +175,14 @@ class SettingsScreen extends StatelessWidget {
       context: context,
       builder: (c) => AlertDialog(
         icon: const Icon(Icons.warning_amber_rounded, color: SlColors.bad),
-        title: const Text('Delete all data?'),
-        content: const Text('Every imported piece, original file, edited score, practice session, calibration and setting will be permanently removed from this device. Consider exporting a backup first.'),
+        title: const Text('删除所有数据？'),
+        content: const Text('所有已导入的曲目、原始文件、编辑过的乐谱、练习记录、校准数据和设置都将从此设备永久删除。建议先导出备份。'),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('取消')),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: Theme.of(c).colorScheme.error),
             onPressed: () => Navigator.pop(c, true),
-            child: const Text('Delete everything'),
+            child: const Text('删除全部'),
           ),
         ],
       ),
@@ -189,7 +191,7 @@ class SettingsScreen extends StatelessWidget {
       await context.read<AppState>().deleteAllData();
       if (context.mounted) {
         Navigator.of(context).popUntil((r) => r.isFirst);
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('All data deleted.')));
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('所有数据已删除。')));
       }
     }
   }

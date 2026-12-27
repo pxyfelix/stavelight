@@ -64,7 +64,7 @@ class Piece {
 
   factory Piece.fromJson(Map<String, dynamic> j) => Piece(
         id: j['id'] as String,
-        title: j['title'] as String? ?? 'Untitled',
+        title: j['title'] as String? ?? '未命名',
         composer: j['composer'] as String?,
         importedAt: DateTime.parse(j['importedAt'] as String),
         updatedAt: DateTime.parse(j['updatedAt'] as String),

@@ -44,8 +44,8 @@ void main() {
     await repo.rename(a.id, 'Zulu', composer: 'Someone');
     await repo.setFavorite(b.id, true);
     final copy = await repo.duplicate(a.id);
-    expect(copy!.title, 'Zulu (copy)');
-    expect((await repo.loadScore(copy.id))!.title, 'Zulu (copy)');
+    expect(copy!.title, 'Zulu（副本）');
+    expect((await repo.loadScore(copy.id))!.title, 'Zulu（副本）');
     expect(repo.query(sort: LibrarySort.title).first.title, 'Beta'); // favorite first
     expect(repo.query(search: 'someone').length, 2);
     await repo.delete(a.id);

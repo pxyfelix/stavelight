@@ -32,16 +32,16 @@ Future<void> launchPractice(BuildContext context, String pieceId, {PracticeConfi
     await showDialog<void>(
       context: context,
       builder: (c) => AlertDialog(
-        title: const Text('No notes to practice yet'),
-        content: const Text('This score has no notes. Open the review editor to add or correct them.'),
+        title: const Text('还没有可练习的音符'),
+        content: const Text('这份乐谱没有音符。请打开核对编辑器添加或修正音符。'),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(c), child: const Text('Close')),
+          TextButton(onPressed: () => Navigator.pop(c), child: const Text('关闭')),
           FilledButton(
             onPressed: () {
               Navigator.pop(c);
               Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => ReviewScreen(pieceId: pieceId)));
             },
-            child: const Text('Open review'),
+            child: const Text('打开核对'),
           ),
         ],
       ),
@@ -128,7 +128,7 @@ class _PracticeSetupSheetState extends State<PracticeSetupSheet> {
           const SizedBox(height: 8),
           if (unverified > 0)
             InfoBanner(
-              '$unverified item(s) in this score are still unverified. Feedback on those notes may be wrong.',
+              '这份乐谱中还有 $unverified 项未核对。这些音符的反馈可能有误。',
               icon: Icons.help_outline,
               color: SlColors.warn,
               action: TextButton(
@@ -136,24 +136,24 @@ class _PracticeSetupSheetState extends State<PracticeSetupSheet> {
                   Navigator.pop(context);
                   Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => ReviewScreen(pieceId: widget.pieceId)));
                 },
-                child: const Text('Review'),
+                child: const Text('核对'),
               ),
             ),
-          SectionTitle('Mode', trailing: HelpButton(_c.mode == PracticeMode.wait ? 'wait' : 'follow')),
+          SectionTitle('模式', trailing: HelpButton(_c.mode == PracticeMode.wait ? 'wait' : 'follow')),
           SegmentedButton<PracticeMode>(
             segments: const [
-              ButtonSegment(value: PracticeMode.follow, label: Text('Follow along'), icon: Icon(Icons.play_circle_outline)),
-              ButtonSegment(value: PracticeMode.wait, label: Text('Wait for me'), icon: Icon(Icons.pause_circle_outline)),
+              ButtonSegment(value: PracticeMode.follow, label: Text('跟随模式'), icon: Icon(Icons.play_circle_outline)),
+              ButtonSegment(value: PracticeMode.wait, label: Text('等待模式'), icon: Icon(Icons.pause_circle_outline)),
             ],
             selected: {_c.mode},
             onSelectionChanged: (s) => setState(() => _c.mode = s.first),
           ),
-          SectionTitle('Hands', trailing: const HelpButton('hands')),
+          SectionTitle('左右手', trailing: const HelpButton('hands')),
           SegmentedButton<HandsSelection>(
             segments: const [
-              ButtonSegment(value: HandsSelection.both, label: Text('Both')),
-              ButtonSegment(value: HandsSelection.right, label: Text('Right'), icon: HandBadge(Hand.right, size: 18)),
-              ButtonSegment(value: HandsSelection.left, label: Text('Left'), icon: HandBadge(Hand.left, size: 18)),
+              ButtonSegment(value: HandsSelection.both, label: Text('双手')),
+              ButtonSegment(value: HandsSelection.right, label: Text('右手'), icon: HandBadge(Hand.right, size: 18)),
+              ButtonSegment(value: HandsSelection.left, label: Text('左手'), icon: HandBadge(Hand.left, size: 18)),
             ],
             selected: {_c.hands},
             onSelectionChanged: (s) => setState(() => _c.hands = s.first),
@@ -161,11 +161,11 @@ class _PracticeSetupSheetState extends State<PracticeSetupSheet> {
           if (_c.hands != HandsSelection.both)
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
-              title: const Text('Play the other hand for me'),
+              title: const Text('请帮我弹另一只手'),
               value: _c.playOtherHand,
               onChanged: (v) => setState(() => _c.playOtherHand = v),
             ),
-          SectionTitle('Tempo', trailing: const HelpButton('tempo')),
+          SectionTitle('速度', trailing: const HelpButton('tempo')),
           Row(children: [
             Expanded(
               child: Slider(
@@ -181,23 +181,23 @@ class _PracticeSetupSheetState extends State<PracticeSetupSheet> {
           ]),
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
-            title: const Text('Metronome'),
+            title: const Text('节拍器'),
             value: _c.metronome,
             onChanged: (v) => setState(() => _c.metronome = v),
           ),
           Row(children: [
-            const Expanded(child: Text('Count-in')),
+            const Expanded(child: Text('预备拍')),
             DropdownButton<int>(
               value: _c.countInBeats,
-              items: [for (final b in [0, 2, 3, 4, 6, 8]) DropdownMenuItem(value: b, child: Text(b == 0 ? 'Off' : '$b beats'))],
+              items: [for (final b in [0, 2, 3, 4, 6, 8]) DropdownMenuItem(value: b, child: Text(b == 0 ? '关闭' : '$b 拍'))],
               onChanged: (v) => setState(() => _c.countInBeats = v ?? 4),
             ),
           ]),
-          SectionTitle('Section', trailing: const HelpButton('loop')),
+          SectionTitle('段落', trailing: const HelpButton('loop')),
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
-            title: const Text('Practice a section'),
-            subtitle: Text(_c.loop ? 'Measures ${_range.start.round() + 1}–${_range.end.round() + 1}, repeating' : 'Whole piece'),
+            title: const Text('分段练习'),
+            subtitle: Text(_c.loop ? '第 ${_range.start.round() + 1}–${_range.end.round() + 1} 小节，循环练习' : '整首曲目'),
             value: _c.loop,
             onChanged: _measures < 2 ? null : (v) => setState(() => _c.loop = v),
           ),
@@ -212,7 +212,7 @@ class _PracticeSetupSheetState extends State<PracticeSetupSheet> {
             ),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
-              title: const Text('Count-in before each repeat'),
+              title: const Text('每次重复前都有预备拍'),
               value: _c.countInEachLoop,
               onChanged: (v) => setState(() => _c.countInEachLoop = v),
             ),
@@ -220,26 +220,26 @@ class _PracticeSetupSheetState extends State<PracticeSetupSheet> {
           if (!_c.loop && widget.resumeMeasure > 0 && widget.resumeMeasure < _measures)
             CheckboxListTile(
               contentPadding: EdgeInsets.zero,
-              title: Text('Resume from measure ${widget.resumeMeasure + 1}'),
+              title: Text('从第 ${widget.resumeMeasure + 1} 小节继续'),
               value: _resume,
               onChanged: (v) => setState(() => _resume = v ?? false),
             ),
-          SectionTitle('Transpose', trailing: const HelpButton('transpose')),
+          SectionTitle('移调', trailing: const HelpButton('transpose')),
           Row(children: [
-            IconButton.outlined(tooltip: 'Down a semitone', onPressed: _c.transpose > -12 ? () => setState(() => _c.transpose--) : null, icon: const Icon(Icons.remove)),
-            Expanded(child: Text(_c.transpose == 0 ? 'As written' : '${_c.transpose > 0 ? '+' : ''}${_c.transpose} semitones', textAlign: TextAlign.center)),
-            IconButton.outlined(tooltip: 'Up a semitone', onPressed: _c.transpose < 12 ? () => setState(() => _c.transpose++) : null, icon: const Icon(Icons.add)),
+            IconButton.outlined(tooltip: '降低一个半音', onPressed: _c.transpose > -12 ? () => setState(() => _c.transpose--) : null, icon: const Icon(Icons.remove)),
+            Expanded(child: Text(_c.transpose == 0 ? '原调' : '${_c.transpose > 0 ? '升高' : '降低'} ${_c.transpose.abs()} 个半音', textAlign: TextAlign.center)),
+            IconButton.outlined(tooltip: '升高一个半音', onPressed: _c.transpose < 12 ? () => setState(() => _c.transpose++) : null, icon: const Icon(Icons.add)),
           ]),
-          const SectionTitle('Display'),
+          const SectionTitle('显示方式'),
           SegmentedButton<PracticeDisplay>(
             segments: const [
-              ButtonSegment(value: PracticeDisplay.falling, label: Text('Falling notes'), icon: Icon(Icons.view_week_outlined)),
-              ButtonSegment(value: PracticeDisplay.sheet, label: Text('Sheet music'), icon: Icon(Icons.queue_music)),
+              ButtonSegment(value: PracticeDisplay.falling, label: Text('下落音符'), icon: Icon(Icons.view_week_outlined)),
+              ButtonSegment(value: PracticeDisplay.sheet, label: Text('五线谱'), icon: Icon(Icons.queue_music)),
             ],
             selected: {_display},
             onSelectionChanged: (s) => setState(() => _display = s.first),
           ),
-          SectionTitle('Listening with', trailing: HelpButton(_input == InputKind.mic ? 'mic' : 'midi')),
+          SectionTitle('听音方式', trailing: HelpButton(_input == InputKind.mic ? 'mic' : 'midi')),
           // A vertical list keeps long labels whole at large text sizes.
           RadioGroup<InputKind>(
             groupValue: _input,
@@ -252,24 +252,24 @@ class _PracticeSetupSheetState extends State<PracticeSetupSheet> {
                 enabled: midiOk,
                 contentPadding: EdgeInsets.zero,
                 secondary: const Icon(Icons.cable),
-                title: const Text('MIDI keyboard'),
-                subtitle: Text(midiOk ? 'Connected: ${app.midi.connected?.name}. Precise pitch, timing, key release and pedal.' : 'No keyboard connected.'),
+                title: const Text('MIDI 键盘'),
+                subtitle: Text(midiOk ? '已连接：${app.midi.connected?.name}。可精确识别音高、节奏、松键和踏板。' : '未连接键盘。'),
               ),
               RadioListTile<InputKind>(
                 value: InputKind.mic,
                 contentPadding: EdgeInsets.zero,
                 secondary: const Icon(Icons.mic_none),
-                title: const Text('Microphone'),
+                title: const Text('麦克风'),
                 subtitle: Text(micCal
-                    ? 'Calibrated. One note at a time is detected; unclear sounds are never counted as mistakes.'
-                    : 'Not calibrated yet. Calibrating checks the octave so right notes aren’t marked wrong.'),
+                    ? '已校准。一次只检测一个音符；不清晰的声音不会被计为错误。'
+                    : '尚未校准。校准会检查八度，避免把弹对的音判错。'),
               ),
               const RadioListTile<InputKind>(
                 value: InputKind.none,
                 contentPadding: EdgeInsets.zero,
                 secondary: Icon(Icons.hearing_disabled_outlined),
-                title: Text('Just play along'),
-                subtitle: Text('The score plays and nothing is scored.'),
+                title: Text('只听不评'),
+                subtitle: Text('乐谱会播放，但不进行评分。'),
               ),
             ]),
           ),
@@ -279,7 +279,7 @@ class _PracticeSetupSheetState extends State<PracticeSetupSheet> {
               child: TextButton.icon(
                 onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => CalibrationScreen(initialInput: _input == InputKind.mic ? InputKind.mic : InputKind.midi))),
                 icon: const Icon(Icons.tune),
-                label: Text(_input == InputKind.mic ? 'Calibrate microphone' : 'Connect a MIDI keyboard'),
+                label: Text(_input == InputKind.mic ? '校准麦克风' : '连接 MIDI 键盘'),
               ),
             ),
           const SizedBox(height: 20),
@@ -297,7 +297,7 @@ class _PracticeSetupSheetState extends State<PracticeSetupSheet> {
               Navigator.pop(context, PracticeRequest(_c, input, _display, start));
             },
             icon: const Icon(Icons.play_arrow),
-            label: const Text('Start practicing'),
+            label: const Text('开始练习'),
           ),
         ],
       ),

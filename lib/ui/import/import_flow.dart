@@ -30,17 +30,17 @@ Future<String?> startImport(BuildContext context, {String? replacePieceId}) asyn
     builder: (c) => SafeArea(
       child: Column(mainAxisSize: MainAxisSize.min, children: [
         ListTile(
-          title: Text(replacePieceId == null ? 'Import sheet music' : 'Replace with a new file', style: Theme.of(c).textTheme.titleMedium),
-          subtitle: const Text('PDF, image, MusicXML (.musicxml, .xml, .mxl) or MIDI (.mid)'),
+          title: Text(replacePieceId == null ? '导入乐谱' : '用新文件替换', style: Theme.of(c).textTheme.titleMedium),
+          subtitle: const Text('PDF、图片、MusicXML（.musicxml、.xml、.mxl）或 MIDI（.mid）'),
         ),
-        ListTile(leading: const Icon(Icons.folder_open), title: const Text('Choose a file'), onTap: () => Navigator.pop(c, _Source.file)),
+        ListTile(leading: const Icon(Icons.folder_open), title: const Text('选择文件'), onTap: () => Navigator.pop(c, _Source.file)),
         ListTile(
           leading: const Icon(Icons.photo_camera_outlined),
-          title: const Text('Photograph pages'),
-          subtitle: const Text('Uses the camera; you can add several pages'),
+          title: const Text('拍摄乐谱页面'),
+          subtitle: const Text('使用相机拍摄；可以添加多页'),
           onTap: () => Navigator.pop(c, _Source.camera),
         ),
-        ListTile(leading: const Icon(Icons.photo_library_outlined), title: const Text('Choose photos'), onTap: () => Navigator.pop(c, _Source.photos)),
+        ListTile(leading: const Icon(Icons.photo_library_outlined), title: const Text('选择照片'), onTap: () => Navigator.pop(c, _Source.photos)),
         const SizedBox(height: 8),
       ]),
     ),
@@ -84,11 +84,11 @@ Future<List<(String, Uint8List)>> _capturePages(BuildContext context) async {
     final more = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
-        title: Text('Page ${out.length} captured'),
-        content: const Text('Tip: hold the phone parallel to the page, in good light, with the whole page in view.'),
+        title: Text('已拍摄第 ${out.length} 页'),
+        content: const Text('提示：将手机与页面保持平行，在光线充足、整页入镜的情况下拍摄。'),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Done')),
-          FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Add another page')),
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('完成')),
+          FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('再拍一页')),
         ],
       ),
     );
@@ -102,13 +102,13 @@ Future<void> _permissionOrError(BuildContext context, PlatformException e) async
   await showDialog<void>(
     context: context,
     builder: (c) => AlertDialog(
-      title: Text(denied ? 'Camera or photo access is off' : 'Could not open the picker'),
+      title: Text(denied ? '相机或照片访问权限已关闭' : '无法打开选择器'),
       content: Text(denied
-          ? 'Stavelight only uses the camera when you photograph pages. You can allow access in Settings, or import a PDF or image file instead.'
-          : 'Something went wrong (${e.message ?? e.code}). You can try again or choose a file instead.'),
+          ? 'Stavelight 只会在你拍摄页面时使用相机。你可以在系统设置中允许访问，也可以改为导入 PDF 或图片文件。'
+          : '出了点问题（${e.message ?? e.code}）。你可以重试，或改为选择文件。'),
       actions: [
-        if (denied) TextButton(onPressed: () => openAppSettings(), child: const Text('Open settings')),
-        FilledButton(onPressed: () => Navigator.pop(c), child: const Text('OK')),
+        if (denied) TextButton(onPressed: () => openAppSettings(), child: const Text('打开系统设置')),
+        FilledButton(onPressed: () => Navigator.pop(c), child: const Text('确定')),
       ],
     ),
   );
@@ -118,7 +118,7 @@ String _titleFrom(String fileName) {
   final base = fileName.split('/').last;
   final dot = base.lastIndexOf('.');
   final t = (dot > 0 ? base.substring(0, dot) : base).replaceAll(RegExp(r'[_]+'), ' ').trim();
-  return t.isEmpty ? 'Untitled' : t;
+  return t.isEmpty ? '未命名' : t;
 }
 
 /// Runs [work] behind a modal progress indicator.
@@ -146,7 +146,7 @@ Future<void> showImportError(BuildContext context, String title, String message)
         icon: const Icon(Icons.error_outline),
         title: Text(title),
         content: Text(message),
-        actions: [FilledButton(onPressed: () => Navigator.pop(c), child: const Text('OK'))],
+        actions: [FilledButton(onPressed: () => Navigator.pop(c), child: const Text('确定'))],
       ),
     );
 
@@ -155,20 +155,20 @@ Future<String?> importFiles(BuildContext context, List<(String, Uint8List)> file
   final formats = [for (final f in files) sniffFormat(f.$2, fileName: f.$1)];
   if (formats.contains(ImportFormat.unknown)) {
     final bad = files[formats.indexOf(ImportFormat.unknown)].$1;
-    await showImportError(context, 'Unsupported file',
-        '“$bad” isn’t a format Stavelight can read. Supported: PDF, JPG/PNG images, MusicXML (.musicxml, .xml, .mxl) and MIDI (.mid).');
+    await showImportError(context, '不支持的文件',
+        '“$bad”不是 Stavelight 能读取的格式。支持：PDF、JPG/PNG 图片、MusicXML（.musicxml、.xml、.mxl）和 MIDI（.mid）。');
     return null;
   }
   final digital = formats.where((f) => f == ImportFormat.midi || f == ImportFormat.musicxml || f == ImportFormat.mxl).length;
   if (digital > 0 && files.length > 1) {
-    await showImportError(context, 'One file at a time', 'Import MIDI or MusicXML files one at a time. Several images or a PDF can be combined into one piece.');
+    await showImportError(context, '一次只能导入一个文件', 'MIDI 或 MusicXML 文件一次只能导入一个。多张图片或 PDF 可以合并为一首曲目。');
     return null;
   }
   try {
     if (digital == 1) return await _importDigital(context, files.single, formats.single, replacePieceId);
     return await _importScan(context, files, formats, replacePieceId);
   } on ImportException catch (e) {
-    if (context.mounted) await showImportError(context, 'Couldn’t import', e.message);
+    if (context.mounted) await showImportError(context, '导入失败', e.message);
     return null;
   }
 }
@@ -185,7 +185,7 @@ Future<String?> _importDigital(BuildContext context, (String, Uint8List) file, I
   } on ImportException {
     rethrow;
   } catch (e) {
-    throw ImportException('This file could not be read. It may be damaged or use features Stavelight doesn’t support yet.', '$e');
+    throw ImportException('无法读取这个文件。它可能已损坏，或使用了 Stavelight 暂不支持的功能。', '$e');
   }
 
   final needsChoice = score.tracks.length > 1 || score.notes.any((n) => n.hand == Hand.unassigned);
@@ -219,7 +219,7 @@ Future<List<img.Image>> _decodeAll(List<(String, Uint8List)> files, List<ImportF
     } else {
       final decoded = await decodeImageBytes(files[i].$2);
       if (decoded == null) {
-        throw ImportException('“${files[i].$1}” couldn’t be decoded. HEIC photos may need to be exported as JPEG first.');
+        throw ImportException('“${files[i].$1}”无法解码。HEIC 照片可能需要先导出为 JPEG。');
       }
       pages.add(decoded);
     }
@@ -228,7 +228,7 @@ Future<List<img.Image>> _decodeAll(List<(String, Uint8List)> files, List<ImportF
 }
 
 Future<String?> _importScan(BuildContext context, List<(String, Uint8List)> files, List<ImportFormat> formats, String? replaceId) async {
-  final pages = await withProgress(context, 'Preparing pages…', () => _decodeAll(files, formats));
+  final pages = await withProgress(context, '正在准备页面…', () => _decodeAll(files, formats));
   if (!context.mounted) return null;
   return _scanPipeline(context, pages, originals: files, format: formats.contains(ImportFormat.pdf) ? ImportFormat.pdf : ImportFormat.image,
       title: _titleFrom(files.first.$1), replaceId: replaceId);
@@ -256,7 +256,7 @@ Future<String?> _scanPipeline(
     if (outcome == null || !context.mounted) return null;
     if (outcome.editPages) continue;
     final score = outcome.score!;
-    final pngs = await withProgress(context, 'Saving…', () => encodePagePngs(working));
+    final pngs = await withProgress(context, '正在保存…', () => encodePagePngs(working));
     if (!context.mounted) return null;
     final app = context.read<AppState>();
     String id;
@@ -280,11 +280,11 @@ Future<String?> reprocessPiece(BuildContext context, String pieceId) async {
   if (originals.isEmpty || !context.mounted) return null;
   final formats = [for (final o in originals) sniffFormat(o.$2, fileName: o.$1)];
   try {
-    final pages = await withProgress(context, 'Preparing pages…', () => _decodeAll(originals, formats));
+    final pages = await withProgress(context, '正在准备页面…', () => _decodeAll(originals, formats));
     if (!context.mounted) return null;
     return _scanPipeline(context, pages, originals: originals, format: piece.format, title: piece.title, replaceId: pieceId);
   } on ImportException catch (e) {
-    if (context.mounted) await showImportError(context, 'Couldn’t reprocess', e.message);
+    if (context.mounted) await showImportError(context, '重新处理失败', e.message);
     return null;
   }
 }
@@ -301,6 +301,6 @@ Score emptyScore(String title, OmrSettings s, {int measures = 8}) {
       for (var i = 0; i < measures; i++)
         Measure(index: i, startTick: i * len, lengthTicks: len, number: '${i + 1}', time: s.time, key: s.key),
     ],
-    issues: [ScoreIssue('Enter notes manually: select a measure and tap Add note.', severity: 'info')],
+    issues: [ScoreIssue('手动录入音符：选择一个小节并点击“添加音符”。', severity: 'info')],
   );
 }

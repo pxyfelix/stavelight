@@ -5,7 +5,7 @@ import '../model/score.dart';
 import '../util/ids.dart';
 import 'import_types.dart';
 
-const _damaged = 'This MIDI file looks damaged or incomplete.';
+const _damaged = '这个 MIDI 文件可能已损坏或不完整。';
 const _drumChannel = 9;
 
 /// Parses a Standard MIDI File (format 0/1/2, optionally RIFF RMID-wrapped) into a [Score].
@@ -15,7 +15,7 @@ const _drumChannel = 9;
 Score parseMidi(Uint8List bytes, {required String title}) {
   final r = _Reader(_unwrapRmid(bytes));
   if (r.length < 14 || r.tag() != 'MThd') {
-    throw ImportException('This file is not a MIDI file.', 'missing MThd header');
+    throw ImportException('这不是 MIDI 文件。', 'missing MThd header');
   }
   final headerLen = r.u32();
   if (headerLen < 6) throw ImportException(_damaged, 'header length $headerLen');
@@ -25,13 +25,13 @@ Score parseMidi(Uint8List bytes, {required String title}) {
   final division = r.u16();
   if (division & 0x8000 != 0) {
     throw ImportException(
-      'This MIDI file uses SMPTE timecode instead of musical beats, which isn\'t supported. '
-          'Re-export it from your music app with standard (PPQ) timing.',
+      '这个 MIDI 文件使用 SMPTE 时间码而不是音乐拍点，目前不支持。'
+          '请在音乐软件中重新导出为标准（PPQ）计时。',
       'SMPTE division 0x${division.toRadixString(16)}',
     );
   }
   if (division == 0) throw ImportException(_damaged, 'division is 0');
-  if (format > 2) throw ImportException('Unsupported MIDI format ($format).', 'format $format');
+  if (format > 2) throw ImportException('不支持的 MIDI 格式（$format）。', 'format $format');
   r.pos = headerEnd;
 
   final c = _Collector();
@@ -175,7 +175,7 @@ int _parseTrack(_Reader r, int track, int offset, _Collector c) {
       }
     }
   } on _Truncated {
-    c.issues.add(ScoreIssue('Track ${track + 1} ends unexpectedly; the rest of it was skipped.'));
+    c.issues.add(ScoreIssue('第 ${track + 1} 轨意外结束；其余内容已跳过。'));
   }
   for (final q in open.values) {
     for (final n in q) {
@@ -228,14 +228,14 @@ Score _build(_Collector c, int format, int division, String title) {
   int scale(int t) => (t * kPpq + division ~/ 2) ~/ division;
   final issues = [...c.issues];
   if (c.drumNotes > 0) {
-    issues.add(ScoreIssue('${c.drumNotes} drum notes (channel 10) were left out.', severity: 'info'));
+    issues.add(ScoreIssue('已略去 ${c.drumNotes} 个鼓音符（第 10 通道）。', severity: 'info'));
   }
   if (c.dangling > 0) {
-    issues.add(ScoreIssue('${c.dangling} notes had no note-off and were ended at the end of their track.'));
+    issues.add(ScoreIssue('有 ${c.dangling} 个音符缺少松开事件（note-off），已在轨道末尾结束。'));
   }
   if (c.notes.isEmpty) {
     throw ImportException(
-      c.drumNotes > 0 ? 'This MIDI file only contains drums — no piano notes to practise.' : 'This MIDI file has no notes.',
+      c.drumNotes > 0 ? '这个 MIDI 文件只有鼓声——没有可供练习的钢琴音符。' : '这个 MIDI 文件没有音符。',
     );
   }
 
@@ -256,9 +256,9 @@ Score _build(_Collector c, int format, int division, String title) {
     String name;
     if (format == 0) {
       final base = c.names[0];
-      name = base == null ? 'Channel ${keys[i] + 1}' : (channelsInTrack0 > 1 ? '$base (ch ${keys[i] + 1})' : base);
+      name = base == null ? '通道 ${keys[i] + 1}' : (channelsInTrack0 > 1 ? '$base（通道 ${keys[i] + 1}）' : base);
     } else {
-      name = c.names[keys[i]] ?? 'Track ${keys[i] + 1}';
+      name = c.names[keys[i]] ?? '第 ${keys[i] + 1} 轨';
     }
     var lo = 127, hi = 0;
     for (final n in raw) {

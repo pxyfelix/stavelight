@@ -18,17 +18,17 @@ class PracticeFeedback {
   const PracticeFeedback(this.kind, this.time, {this.midi, this.noteId});
 
   String get label => switch (kind) {
-        FeedbackKind.correct => 'Correct',
-        FeedbackKind.early => 'Early',
-        FeedbackKind.late => 'Late',
-        FeedbackKind.wrong => 'Try again',
-        FeedbackKind.octaveHigh => 'Octave too high',
-        FeedbackKind.octaveLow => 'Octave too low',
-        FeedbackKind.extra => 'Extra note',
-        FeedbackKind.uncertain => 'Not sure what was played',
-        FeedbackKind.noisy => 'Input too noisy',
-        FeedbackKind.releasedEarly => 'Released early',
-        FeedbackKind.notHeard => 'Not heard',
+        FeedbackKind.correct => '正确',
+        FeedbackKind.early => '偏早',
+        FeedbackKind.late => '偏晚',
+        FeedbackKind.wrong => '再试一次',
+        FeedbackKind.octaveHigh => '高了一个八度',
+        FeedbackKind.octaveLow => '低了一个八度',
+        FeedbackKind.extra => '多弹了音符',
+        FeedbackKind.uncertain => '无法确定弹了什么',
+        FeedbackKind.noisy => '输入太吵',
+        FeedbackKind.releasedEarly => '松开过早',
+        FeedbackKind.notHeard => '未听到',
       };
 
   /// True for outcomes that should never be presented as an error.

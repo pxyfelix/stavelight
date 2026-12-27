@@ -244,7 +244,7 @@ class FallingNotesPainter extends CustomPainter {
       }
     }
     if (downAt != null) drawSpan(downAt, timeline.duration, downCertain);
-    _text(canvas, 'Ped', Offset((kPedalLaneWidth - 4) / 2, 10), 9, (dark ? Colors.white : Colors.black).withValues(alpha: 0.6), center: true);
+    _text(canvas, '踏板', Offset((kPedalLaneWidth - 4) / 2, 10), 9, (dark ? Colors.white : Colors.black).withValues(alpha: 0.6), center: true);
   }
 
   void _text(Canvas c, String s, Offset o, double size, Color color, {bool center = false, bool bold = false}) {
