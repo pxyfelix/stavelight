@@ -3,7 +3,7 @@ import 'dart:typed_data';
 import '../model/pitch.dart';
 import '../model/score.dart';
 
-enum ImportFormat { midi, musicxml, mxl, pdf, image, unknown }
+enum ImportFormat { midi, musicxml, mxl, pdf, image, rar, sevenZip, unknown }
 
 /// Thrown when a file cannot be imported. [message] is user-facing; [detail] is for diagnostics.
 class ImportException implements Exception {
@@ -34,6 +34,11 @@ ImportFormat sniffFormat(Uint8List bytes, {String? fileName}) {
   if (starts([0x52, 0x49, 0x46, 0x46]) && starts([0x57, 0x45, 0x42, 0x50], 8)) return ImportFormat.image; // WEBP
   if (starts([0x49, 0x49, 0x2A, 0x00]) || starts([0x4D, 0x4D, 0x00, 0x2A])) return ImportFormat.image; // TIFF
   if (starts([0x50, 0x4B, 0x03, 0x04])) return ImportFormat.mxl; // ZIP (compressed MusicXML)
+  if (starts([0x50, 0x4B, 0x05, 0x06])) return ImportFormat.mxl; // empty ZIP
+  if (starts([0x52, 0x61, 0x72, 0x21, 0x1A, 0x07, 0x00]) || starts([0x52, 0x61, 0x72, 0x21, 0x1A, 0x07, 0x01, 0x00])) {
+    return ImportFormat.rar; // RAR4 / RAR5
+  }
+  if (starts([0x37, 0x7A, 0xBC, 0xAF, 0x27, 0x1C])) return ImportFormat.sevenZip; // 7z
 
   final head = String.fromCharCodes(bytes.take(4096).where((b) => b < 128));
   if (head.contains('<score-partwise') || head.contains('<score-timewise') || head.contains('MusicXML')) {

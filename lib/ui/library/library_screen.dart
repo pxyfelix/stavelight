@@ -170,9 +170,9 @@ class _LibraryScreenState extends State<LibraryScreen> {
   }
 
   Future<void> _import(BuildContext context) async {
-    final id = await startImport(context);
-    if (id != null && context.mounted) {
-      await openReview(context, id);
+    final ids = await startImport(context);
+    if (ids != null && ids.isNotEmpty && context.mounted) {
+      if (ids.length == 1) await openReview(context, ids.single);
       _loadSessions();
     }
   }
@@ -368,6 +368,7 @@ class _PieceCard extends StatelessWidget {
         ImportFormat.musicxml || ImportFormat.mxl => 'MusicXML',
         ImportFormat.pdf => 'PDF',
         ImportFormat.image => '图片',
+        ImportFormat.rar || ImportFormat.sevenZip => '压缩包',
         ImportFormat.unknown => '文件',
       };
 
@@ -424,8 +425,8 @@ class _PieceCard extends StatelessWidget {
       case 'dup':
         await repo.duplicate(piece.id);
       case 'replace':
-        final id = await startImport(context, replacePieceId: piece.id);
-        if (id != null && context.mounted) await openReview(context, id);
+        final ids = await startImport(context, replacePieceId: piece.id);
+        if (ids != null && ids.isNotEmpty && context.mounted) await openReview(context, ids.single);
       case 'reprocess':
         final id = await reprocessPiece(context, piece.id);
         if (id != null && context.mounted) await openReview(context, id);

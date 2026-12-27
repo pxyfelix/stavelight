@@ -82,6 +82,8 @@ class LibraryRepository {
       ImportFormat.mxl => 'mxl',
       ImportFormat.pdf => 'pdf',
       ImportFormat.image => 'jpg',
+      ImportFormat.rar => 'rar',
+      ImportFormat.sevenZip => '7z',
       ImportFormat.unknown => 'bin',
     };
   }

@@ -1,7 +1,9 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:image/image.dart' as img;
 import 'package:image_picker/image_picker.dart';
@@ -14,6 +16,7 @@ import '../../core/import/midi_parser.dart';
 import '../../core/import/musicxml_parser.dart';
 import '../../core/import/track_selection.dart';
 import '../../core/model/score.dart';
+import '../../data/import_archive.dart';
 import '../../services/pdf_raster.dart';
 import 'omr_run_screen.dart';
 import 'page_editor_screen.dart';
@@ -22,8 +25,8 @@ import 'track_select_screen.dart';
 
 enum _Source { file, camera, photos }
 
-/// Entry point for importing. Returns the new (or replaced) piece id, or null if cancelled/failed.
-Future<String?> startImport(BuildContext context, {String? replacePieceId}) async {
+/// Entry point for importing. Returns the new (or replaced) piece id(s), or null if cancelled/failed.
+Future<List<String>?> startImport(BuildContext context, {String? replacePieceId}) async {
   final source = await showModalBottomSheet<_Source>(
     context: context,
     showDragHandle: true,
@@ -31,7 +34,7 @@ Future<String?> startImport(BuildContext context, {String? replacePieceId}) asyn
       child: Column(mainAxisSize: MainAxisSize.min, children: [
         ListTile(
           title: Text(replacePieceId == null ? '导入乐谱' : '用新文件替换', style: Theme.of(c).textTheme.titleMedium),
-          subtitle: const Text('PDF、图片、MusicXML（.musicxml、.xml、.mxl）或 MIDI（.mid）'),
+          subtitle: const Text('支持多选、ZIP 曲包、PDF、图片、MusicXML（.musicxml、.xml、.mxl）和 MIDI（.mid）'),
         ),
         ListTile(leading: const Icon(Icons.folder_open), title: const Text('选择文件'), onTap: () => Navigator.pop(c, _Source.file)),
         ListTile(
@@ -59,7 +62,33 @@ Future<String?> startImport(BuildContext context, {String? replacePieceId}) asyn
     return null;
   }
   if (files.isEmpty || !context.mounted) return null;
-  return importFiles(context, files, replacePieceId: replacePieceId);
+  // ignore: use_build_context_synchronously
+  final rootContext = Navigator.of(context, rootNavigator: true).context;
+  try {
+    files = expandImportBundle(files);
+  } on ImportException catch (e) {
+    await _showRootError(rootContext, '无法导入压缩包', e.message);
+    return null;
+  }
+  // ignore: use_build_context_synchronously
+  final imported = await importFiles(rootContext, files, replacePieceId: replacePieceId);
+  if (imported != null && imported.length > 1) {
+    final completer = Completer<void>();
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      if (completer.isCompleted) return;
+      showDialog<void>(
+        context: rootContext,
+        builder: (c) => AlertDialog(
+          icon: const Icon(Icons.check_circle_outline),
+          title: Text('已导入 ${imported.length} 首曲目'),
+          content: const Text('所有文件均已加入曲库。'),
+          actions: [FilledButton(onPressed: () => Navigator.pop(c), child: const Text('确定'))],
+        ),
+      ).then((_) => completer.complete());
+    });
+    await completer.future;
+  }
+  return imported;
 }
 
 Future<List<(String, Uint8List)>> _pickFiles() async {
@@ -151,27 +180,101 @@ Future<void> showImportError(BuildContext context, String title, String message)
     );
 
 /// Import already-read files. Digital formats are parsed; PDFs/images go through page editing and OMR.
-Future<String?> importFiles(BuildContext context, List<(String, Uint8List)> files, {String? replacePieceId}) async {
+Future<List<String>?> importFiles(BuildContext context, List<(String, Uint8List)> files, {String? replacePieceId}) async {
+  final rootContext = Navigator.of(context, rootNavigator: true).context;
+  if (replacePieceId != null && files.length > 1) {
+    await _showRootError(rootContext, '一次只能替换一个文件', '替换曲目时请只选择一个文件。');
+    return null;
+  }
   final formats = [for (final f in files) sniffFormat(f.$2, fileName: f.$1)];
   if (formats.contains(ImportFormat.unknown)) {
     final bad = files[formats.indexOf(ImportFormat.unknown)].$1;
-    await showImportError(context, '不支持的文件',
-        '“$bad”不是 Stavelight 能读取的格式。支持：PDF、JPG/PNG 图片、MusicXML（.musicxml、.xml、.mxl）和 MIDI（.mid）。');
-    return null;
-  }
-  final digital = formats.where((f) => f == ImportFormat.midi || f == ImportFormat.musicxml || f == ImportFormat.mxl).length;
-  if (digital > 0 && files.length > 1) {
-    await showImportError(context, '一次只能导入一个文件', 'MIDI 或 MusicXML 文件一次只能导入一个。多张图片或 PDF 可以合并为一首曲目。');
+    await _showRootError(rootContext, '不支持的文件',
+        '“$bad”不是 Stavelight 能读取的格式。支持：PDF、JPG/PNG 图片、MusicXML（.musicxml、.xml、.mxl）、MIDI（.mid）和 ZIP 曲包。');
     return null;
   }
   try {
-    if (digital == 1) return await _importDigital(context, files.single, formats.single, replacePieceId);
-    return await _importScan(context, files, formats, replacePieceId);
+    if (replacePieceId != null) {
+      final f = files.single;
+      final fmt = formats.single;
+      // ignore: use_build_context_synchronously
+      final id = fmt == ImportFormat.midi || fmt == ImportFormat.musicxml || fmt == ImportFormat.mxl
+          // ignore: use_build_context_synchronously
+          ? await _importDigital(context, f, fmt, replacePieceId)
+          // ignore: use_build_context_synchronously
+          : await _importScan(context, files, formats, replacePieceId);
+      return id == null ? null : [id];
+    }
+    return await _importMulti(context, files, formats);
   } on ImportException catch (e) {
-    if (context.mounted) await showImportError(context, '导入失败', e.message);
+    await _showRootError(rootContext, '导入失败', e.message);
     return null;
   }
 }
+
+Future<void> _showRootError(BuildContext context, String title, String message) async {
+  final completer = Completer<void>();
+  SchedulerBinding.instance.addPostFrameCallback((_) {
+    if (completer.isCompleted) return;
+    // ignore: use_build_context_synchronously
+    showImportError(context, title, message).then((_) => completer.complete());
+  });
+  await completer.future;
+}
+
+Future<List<String>?> _importMulti(BuildContext context, List<(String, Uint8List)> files, List<ImportFormat> formats) async {
+  if (files.length == 1) {
+    final f = files.single;
+    final fmt = formats.single;
+    // ignore: use_build_context_synchronously
+    final id = fmt == ImportFormat.midi || fmt == ImportFormat.musicxml || fmt == ImportFormat.mxl
+        // ignore: use_build_context_synchronously
+        ? await _importDigital(context, f, fmt, null)
+        // ignore: use_build_context_synchronously
+        : await _importScan(context, files, formats, null);
+    return id == null ? null : [id];
+  }
+
+  final ids = <String>[];
+  final errors = <String>[];
+  final groups = <List<int>>[];
+  for (var i = 0; i < files.length; i++) {
+    final fmt = formats[i];
+    if (fmt == ImportFormat.midi || fmt == ImportFormat.musicxml || fmt == ImportFormat.mxl) {
+      groups.add([i]);
+    } else if (groups.isEmpty || !_isScanFormat(formats[groups.last.first]) || groups.last.length > 1) {
+      groups.add([i]);
+    } else {
+      groups.last.add(i);
+    }
+  }
+
+  for (final group in groups) {
+    if (!context.mounted) return ids.isEmpty ? null : ids;
+    final groupFiles = [for (final i in group) files[i]];
+    final groupFormats = [for (final i in group) formats[i]];
+    try {
+      if (_isScanFormat(groupFormats.first)) {
+        final id = await _importScan(context, groupFiles, groupFormats, null);
+        if (id != null) ids.add(id);
+      } else {
+        final id = await _importDigital(context, groupFiles.single, groupFormats.single, null);
+        if (id != null) ids.add(id);
+      }
+    } on ImportException catch (e) {
+      errors.add('“${groupFiles.first.$1}”：${e.message}');
+    }
+  }
+
+  if (!context.mounted) return ids.isEmpty ? null : ids;
+  if (errors.isNotEmpty) {
+    final message = errors.length == 1 ? errors.first : '${errors.length} 个文件导入失败：\n${errors.take(5).join('\n')}';
+    await _showRootError(context, '部分文件导入失败', message);
+  }
+  return ids.isEmpty ? null : ids;
+}
+
+bool _isScanFormat(ImportFormat format) => format == ImportFormat.pdf || format == ImportFormat.image;
 
 Future<String?> _importDigital(BuildContext context, (String, Uint8List) file, ImportFormat format, String? replaceId) async {
   final title = _titleFrom(file.$1);
