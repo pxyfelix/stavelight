@@ -247,12 +247,12 @@ packages:
     dependency: "direct main"
     description:
       name: flutter_midi_command
-      sha256: c8fd0f4ce9ea00d61113bb8571d3c1ddd8b666ef83ff6b7eeb1bb21baa42a0d9
+      sha256: cea81bee6dea30cb07bf6f62818c988bb0b007f956463ee7e1d23cf333acc3cc
       url: "https://pub.flutter-io.cn"
     source: hosted
-    version: "1.0.3"
+    version: "1.0.5"
   flutter_midi_command_android:
-    dependency: transitive
+    dependency: "direct overridden"
     description:
       name: flutter_midi_command_android
       sha256: "7a1cd334fdd42054e47f63605228215282ff04f918eee4532772a2677238b50c"

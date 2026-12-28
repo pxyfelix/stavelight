@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart'
+    show TargetPlatform, debugDefaultTargetPlatformOverride;
 import 'package:flutter_midi_command/flutter_midi_command.dart';
 // ignore: depend_on_referenced_packages
 import 'package:flutter_midi_command_platform_interface/flutter_midi_command_platform_interface.dart'
@@ -45,6 +47,23 @@ void main() {
 
     expect(service.lastRawNote, 60);
     expect(service.held, contains(60));
+  });
+
+  test('iOS BLE connection succeeds without a CoreMIDI counterpart', () async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    final midi = MidiCommand();
+    addTearDown(() {
+      midi.disconnectDevice(ble.device);
+      debugDefaultTargetPlatformOverride = null;
+    });
+
+    midi.configureBleTransport(ble);
+    await midi.connectToDevice(
+      ble.device,
+      awaitConnectionTimeout: const Duration(milliseconds: 100),
+    );
+
+    expect(ble.device.connected, isTrue);
   });
 
   test('auto-connects the remembered BLE device after scanning', () async {

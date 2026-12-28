@@ -7,7 +7,7 @@ Stavelight 是一款面向 Android / iOS 的开源钢琴练习应用。它不自
 - 原版项目：[gauransh18/stavelight](https://github.com/gauransh18/stavelight)
 - 中文分支 fork：[pxyfelix/stavelight](https://github.com/pxyfelix/stavelight)
 
-> 本分支基于原版 `0.1.0` 继续开发，当前版本为 **0.1.6+7**。原版架构说明见 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)。
+> 本分支基于原版 `0.1.0` 继续开发，当前版本为 **0.1.7+8**。原版架构说明见 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)。
 
 ## 在原版基础上我们做了哪些更新
 
@@ -18,12 +18,12 @@ Stavelight 是一款面向 Android / iOS 的开源钢琴练习应用。它不自
 | 语言与本地化 | 全量简体中文化：界面、提示、错误信息、校准、导入、练习、帮助与 iOS 权限说明均改为中文；应用 locale 固定为 `zh_CN`。 |
 | 批量导入 | 支持一次选择多个文件导入；支持 ZIP 曲包，自动识别包内的 MIDI、MusicXML、PDF、图片并拆分为多首曲目。超过单个文件 16 MB 或包含超过 200 个曲谱文件的压缩包会给出明确提示。RAR / 7z 暂不支持直接解压，会提示先转换为 ZIP。 |
 | 外部文件关联 | Android 注册了 `ACTION_VIEW`、`ACTION_SEND`、`ACTION_SEND_MULTIPLE`。从微信、文件管理器或其他应用选择“用其他应用打开 / 分享”时，可以选择 Stavelight，并自动进入导入流程；冷启动和后台唤起都支持。支持 `.mid`、`.midi`、`.mxl`、`.musicxml`、`.xml`、`.zip`、`.pdf`、`.jpg`、`.jpeg`、`.png`，同时兼容聊天应用常发送的 `application/octet-stream`。 |
-| MIDI 连接 | 修复 BLE MIDI 设备完成传输配置后输入事件没有进入解析器的问题；启动时会尝试自动重连上一次使用的 MIDI 设备，并记住设备 ID、名称和类型，减少每次重新连接。 |
+| MIDI 连接 | 修复 BLE MIDI 设备完成传输配置后输入事件没有进入解析器的问题；修复 iPad / iOS 连接非配对 BLE MIDI 电钢琴时等待 CoreMIDI 端点导致的 `platformHandoff` 超时；启动时会尝试自动重连上一次使用的 MIDI 设备，并记住设备 ID、名称和类型，减少每次重新连接。 |
 | 练习设置记忆 | 每首曲目独立保存上一次的练习设置：跟随 / 等待模式、左右手、请另一只手代弹、速度、节拍器、预备拍、分段循环、移调、下落 / 五线谱 / 简谱、输入方式等。退出后再次打开会恢复上次设置。 |
 | 五线谱音名 | 五线谱音符内的 `C D E F G` 音名显示增加开关，可在练习设置中显示或隐藏，并持久化保存。 |
 | 简谱模式 | 新增 `12345` 简谱显示：支持首调唱名（`1 = C/G/...`）、升降号、八度点、音符时值下划线、附点和延长线，以及左右手双声部分区。 |
 | 同一首歌多版本 | 可把同一首歌的“原版 / 简单版 / 新手版”等不同文件合并到一张曲库卡片中，为每个版本设置名称。曲库卡片和练习设置页都提供“切换版本”按钮；每个版本的谱面、练习进度、练习设置和练习记录彼此独立。 |
-| 发布版本管理 | 中文版按 `0.1.x` 递增版本号，便于 Android 覆盖安装；当前源码 `pubspec.yaml` 版本为 `0.1.6+7`，对应 APK `versionCode=7`、`versionName=0.1.6`。 |
+| 发布版本管理 | 中文版按 `0.1.x` 递增版本号，便于 Android 覆盖安装；当前源码 `pubspec.yaml` 版本为 `0.1.7+8`，对应 APK `versionCode=8`、`versionName=0.1.7`。 |
 
 ### 没有改变的原版设计
 
@@ -34,7 +34,13 @@ Stavelight 是一款面向 Android / iOS 的开源钢琴练习应用。它不自
 
 ## 版本更新记录
 
-### 0.1.6+7（当前版本）
+### 0.1.7+8（当前版本）
+
+- 修复 iPad / iOS 通过蓝牙连接电钢琴时 `MidiConnectionStage.platformHandoff` 超时的问题：升级 `flutter_midi_command` 到 `1.0.5`（上游 [#157](https://github.com/InvisibleWrench/FlutterMidiCommand/issues/157)），非配对 BLE MIDI 设备不再强制等待 CoreMIDI 端点，直接使用可用的 BLE 数据通路；配对设备的 CoreMIDI 切换改为后台升级。
+- Android 继续使用 `flutter_midi_command_android` `1.0.3`（与 `1.0.4` 功能一致，差异仅为 SDK 门槛和构建配置），保持兼容 Flutter 3.41 / Dart 3.11，Android 现有连接行为不变。
+- 新增 iOS BLE 无 CoreMIDI 端点回归测试；自动化测试 156 项全部通过，`flutter analyze` 无问题，`flutter build apk --release` 成功构建 `0.1.7+8`。
+
+### 0.1.6+7
 
 - Android 文件关联和自动导入：支持微信 / 文件管理器通过“用其他应用打开”或“分享”把 MIDI、MusicXML、MXL、XML、ZIP、PDF、图片交给 Stavelight。
 - 新增同一首歌多版本：曲库内合并版本、编辑版本名称、管理 / 拆分版本，并在曲库卡片与练习设置页“切换版本”。
@@ -126,19 +132,21 @@ flutter analyze
 flutter build apk --release
 ```
 
-当前 `pubspec.yaml` 版本为 `0.1.6+7`。如果需要指定构建版本：
+当前 `pubspec.yaml` 版本为 `0.1.7+8`。如果需要指定构建版本：
 
 ```bash
-flutter build apk --release --build-name=0.1.6 --build-number=7
+flutter build apk --release --build-name=0.1.7 --build-number=8
 ```
 
 构建产物位于 `build/app/outputs/flutter-apk/app-release.apk`。本机未配置正式发布 keystore 时会使用调试签名；正式发布请配置 `android/key.properties` 或 GitHub Actions secrets（见 `.github/workflows/release.yml`）。
 
+> `flutter_midi_command` `1.0.5` 的 Android 子包默认要求 Dart 3.12 / Flutter 3.44。本分支通过 `dependency_overrides` 固定 `flutter_midi_command_android: 1.0.3`，继续兼容 Flutter 3.41 / Dart 3.11；升级到 Flutter 3.44+ 后可移除该覆盖并使用更高版本依赖。
+
 本次交付已验证：
 
 - `flutter analyze`：`No issues found!`
-- `flutter test`：155 项全部通过
-- `flutter build apk --release`：成功构建 `0.1.6+7`
+- `flutter test`：156 项全部通过
+- `flutter build apk --release`：成功构建 `0.1.7+8`（`versionCode=8`、`versionName=0.1.7`）
 - APK manifest 已确认包含 `ACTION_VIEW` / `ACTION_SEND` / `ACTION_SEND_MULTIPLE` 及 MIDI / MusicXML / XML / ZIP / PDF / 图片类型和扩展名后缀规则
 
 ## 使用说明
@@ -163,7 +171,8 @@ flutter build apk --release --build-name=0.1.6 --build-number=7
 ### iOS
 
 - deployment target 15.0，权限说明已中文化。
-- 代码保持跨平台；但当前开发环境是 Windows，**本版本没有构建和验证 iOS IPA**。如果需要 iPad / iPhone 版本，需要在 macOS 上用 Xcode 构建，并在真机上重新验证文件关联、MIDI、麦克风和导入流程。
+- `0.1.6+7` 的 iPad 安装包可以启动并扫描到 MIDI 键盘，但连接非配对 BLE MIDI 设备会在约 15 秒后报 `platformHandoff` 超时；该问题已在 `0.1.7+8` 源码中修复。
+- 当前开发环境是 Windows，**无法在 Windows 上构建 iOS IPA**。要安装到 iPad，需要在 macOS 上拉取本仓库最新 `main`，执行 `flutter pub get` 后按上次流程重新构建 IPA，再通过 Sideloadly 重签安装。
 
 ## 已知限制
 
@@ -173,7 +182,7 @@ flutter build apk --release --build-name=0.1.6 --build-number=7
 - **MusicXML 反复记号**目前按直通播放处理，不会自动展开。
 - **RAR / 7z**不能直接解压导入；请先转换为普通 ZIP。
 - **未实现或未验证**：系统级练习提醒、备份 ZIP 恢复、AI 教师；真实微信文件入口和真机 MIDI 键盘仍需在目标手机上做一次端到端确认。
-- **iOS**：本次未构建 IPA，也未在 iPhone / iPad 上验证。
+- **iOS**：当前开发环境为 Windows，`0.1.7+8` 的 iOS 修复尚未在 Mac 上重新构建 IPA；需在 macOS 重新构建后再于 iPad 验证蓝牙 MIDI 连接。
 
 ## 测试覆盖
 
@@ -183,6 +192,7 @@ flutter build apk --release --build-name=0.1.6 --build-number=7
 - 外部文件关联：`test/services/open_file_service_test.dart`、`test/ui/incoming_file_host_test.dart`。
 - 版本管理：`test/data/library_repository_test.dart`、`test/ui/version_grouping_test.dart`、`test/ui/practice_version_switch_test.dart`。
 - 设置记忆、简谱、音名开关：`test/ui/practice_prefs_test.dart`、`test/ui/jianpu_view_test.dart`、`test/ui/note_names_toggle_test.dart`。
+- MIDI 连接：`test/services/midi_service_test.dart`，包含 iOS 无 CoreMIDI 端点时的 BLE 连接回归测试。
 - 练习引擎、音频识别、校准、核对编辑器等原有测试均保留并通过。
 
 ## 许可与致谢
